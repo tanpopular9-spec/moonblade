@@ -1,0 +1,101 @@
+# Moonblade: โค้ดที่เพิ่มในรอบ v29c (ต่อจากไฟล์โค้ดที่ส่งไปรอบก่อน ซึ่งถึงแค่ v29b)
+# unified diff ของ index.html  v29b -> v29c
+#   - = โค้ดเดิม   + = โค้ดใหม่
+# สิ่งที่เพิ่ม:
+#   1) shader: วัสดุ 23 (เห็ดเรืองแสงตอนกลางคืน) และมอสบนหินก้อน (วัสดุ 12) ในป่า/เมือง
+#   2) hdForestDeco: ทุ่งดอกไม้ ขอนไม้ล้ม ตอไม้ เห็ดยักษ์และกลุ่มเห็ด ซากเสาหิน ถ้ำราชาหมาป่า วงหินรูน กรวดริมทาง
+#   3) ผีเสื้อตอนกลางวัน
+#   4) buildForest เรียก hdForestDeco ก่อนอบแสง
+--- a/index.html (v29b)
++++ b/index.html (v29c)
+@@ -474,4 +474,5 @@
+   float ld=length(vW-uCam);float lfo=1.0-exp(-max(ld-uFogR.x,0.0)/uFogR.y);col=mix(col,skyCol(normalize(vW-uCam)),clamp(lfo,0.0,1.0)*0.45);gl_FragColor=vec4(tone(col),uTint.a);return;}
+  if(mat==15.0){emi=base*(1.6+0.25*sin(uTime*2.3+vW.x*1.7+vW.z*1.3));base*=0.25;}
++ if(mat==23.0){emi=base*1.25*uNightK;}
+  if(mat==22.0){vec3 gc=base;base=mix(base*0.16+vec3(0.02,0.026,0.036),base*0.25,uNightK);emi=gc*1.45*uNightK;spec=0.7*(1.0-uNightK);shin=90.0;}
+  if(mat==21.0){vec2 lp=vec2((vW.x+vW.z)*0.8,vW.y*0.5+uTime*0.85);float lf=fbm(lp+vec2(0.0,fbm(lp*1.3)*1.2));float lst=fbm(vec2((vW.x+vW.z)*2.6,vW.y*0.22+uTime*1.5));
+@@ -489,5 +490,6 @@
+   vec3 tg=abs(n.y)>0.7?vec3(1.0,0.0,0.0):(abs(n.x)>abs(n.z)?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0));vec3 bt=abs(n.y)>0.7?vec3(0.0,0.0,1.0):vec3(0.0,1.0,0.0);vec2 sg=sign(cf);
+   n=normalize(n+(tg*sg.x*step(ga.y,ga.x)+bt*sg.y*step(ga.x,ga.y))*bev*0.6);float rg=fbm(uv*2.7+id*9.0);base*=(0.7+0.42*id)*(0.74+0.42*rg);base=mix(base,base*0.2,mo);
+-  float gm=smoothstep(1.8,0.0,vW.y)*0.42+smoothstep(0.62,0.95,n2(vec2(uv.x*2.6,vW.y*0.35)))*0.22;base*=1.0-gm;ao=mix(0.55,1.0,smoothstep(0.0,1.3,vW.y));spec=0.08;}
++  float gm=smoothstep(1.8,0.0,vW.y)*0.42+smoothstep(0.62,0.95,n2(vec2(uv.x*2.6,vW.y*0.35)))*0.22;base*=1.0-gm;ao=mix(0.55,1.0,smoothstep(0.0,1.3,vW.y));spec=0.08;
++  float msm=(smoothstep(0.45,0.9,n.y)*0.9+smoothstep(1.4,0.0,vW.y)*0.55)*smoothstep(0.35,0.7,fbm(vW.xz*0.9+vW.y*0.7))*uMoss;base=mix(base,mix(vec3(0.05,0.1,0.03),vec3(0.1,0.17,0.05),fbm(vW.xz*3.0)),min(msm,1.0)*0.75);}
+  else if(mat==14.0){float r=fbm(vW.xz*1.25);vec2 wq=vec2(n2(vW.xz*1.05),n2(vW.zx*0.95));float v1=abs(n2(vW.xz*0.42+wq*1.6)-0.5);float msk=smoothstep(0.46,0.66,fbm(vW.xz*0.11+7.3));
+   float vein=smoothstep(0.016,0.0,v1)*msk;float vein2=smoothstep(0.009,0.0,abs(n2(vW.xz*1.3+7.0)-0.5))*msk*0.7;float ve=max(vein,vein2);
+@@ -1094,5 +1096,5 @@
+   Z.lights.push({x:0,y:2,z:z.portal.z,c:[0.6,0.35,1.0],r:12});
+   try{realForestExtras(g,z,R);}catch(e){console.error(e);}
+-  if(window.KHD){Z.moss=1;hdForestFX(z);hdFinish(g,{rs:1,cap:3});Z.bkK=1;Z.bkN=1;Z.bkF=0;}else Z.env=g.build();
++  if(window.KHD){Z.moss=1;try{hdForestDeco(g,z);}catch(e){console.error(e);}hdForestFX(z);hdFinish(g,{rs:1,cap:3});Z.bkK=1;Z.bkN=1;Z.bkF=0;}else Z.env=g.build();
+   Z.fogA=lin('#3d3159');Z.fogB=lin('#0a0b22');Z.fogR=[14,60];Z.L_dir=nrm([-0.55,0.5,0.67]);Z.L_c=[0.75,0.8,1.15];Z.sky=[0.075,0.085,0.16];Z.gnd=[0.035,0.032,0.04];Z.expo=1.95;Z.stars=1;
+ }
+@@ -6731,4 +6733,69 @@
+   if(d<0.5&&frame%4===0){const x=CAM.tx+rand(-12,12),z=CAM.tz+rand(-4,22);if(Math.abs(x)<(Z.hw(z)||30)+4)parts.push({x,y:rand(0.4,2.6),z,vx:rand(-0.008,0.008),vy:rand(-0.004,0.006),vz:rand(-0.008,0.008),l:180,ml:180,c:C(pick(['#d4ff6a','#f6ff9a','#b8ff80'])),s:0.07,g:0});}};}
+ 
++// ---- v29c forest dressing: wildflower meadows, fallen logs & stumps, glowing mushroom groves, mossy ruins, wolf-king den, rune stone circle, path pebbles
++function hdForestDeco(g,z){const R=seeded(919),LQ=LQ_BUILD,UP=[0,1,0],pm=g.m;
++  const PLs=[[6,70],[-7,96],[8,150],[-6,178],[5,232],[-8,262],[12,315],[-13,338]];
++  const px=zz=>Math.sin(zz*0.05)*3;
++  const ok=(x,zz,m)=>{if(zz<38||zz>366)return false;if(Math.abs(x)>z.hw(zz)-0.5)return false;if(Math.abs(x-px(zz))<3.4+m)return false;
++    if(Z.ponds.some(p=>Math.hypot(x-p.x,zz-p.z)<p.r+1.2+m))return false;if(PLs.some(p=>Math.hypot(x-p[0],zz-p[1])<3.2+m))return false;
++    if(Math.hypot(x-14.4,zz-240.5)<3.6+m||Math.hypot(x+21,zz-332)<4.6+m)return false;if(Math.abs(zz-374)<6)return false;return true;};
++  const spot=(a,b,m,side)=>{for(let t=0;t<30;t++){const zz=a+R()*(b-a),hw=z.hw(zz)-1,x=side?side*(4+R()*(hw-4)):(R()*2-1)*hw;if(ok(x,zz,m))return[x,zz];}return null;};
++  // --- wildflower meadows (slime meadow + scattered)
++  const PAL=[['#f06292','#ffffff','#f8bbd0'],['#ffd54f','#fff59d','#ffffff'],['#9575cd','#b39ddb','#e1f5fe'],['#ff8a65','#ffcc80','#fff3e0'],['#4fc3f7','#e1f5fe','#ffffff']];
++  for(let p=0;p<(LQ?8:26);p++){const s=spot(40,p<18?115:300,2);if(!s)continue;const[cx,cz]=s,rad=2.2+R()*3,pal=PAL[(R()*PAL.length)|0],n=LQ?24:50+(R()*50|0);
++    for(let i=0;i<n;i++){const a=R()*6.28,rr=Math.sqrt(R())*rad,x=cx+Math.sin(a)*rr,zz=cz+Math.cos(a)*rr;if(!ok(x,zz,-1.2))continue;const h=0.22+R()*0.38,col=C(pal[(R()*3)|0]);
++      g.m=8;const w=0.02;g.triN([x-w,0,zz],[x+w,0,zz],[x,h,zz],UP,UP,UP,C('#3d6b2c'),C('#3d6b2c'),C('#5f8a3e'));
++      g.m=0;push();T(x,h,zz);RY(R()*3);g.cyl(0,0.075,0.05,5,col,false,false);T(0,0.05,0);g.cyl(0.075,0,0.03,5,col,false,false);pop();}}
++  // --- fallen logs & stumps
++  const BK=()=>mixC('#4a3424','#5d4230',R()),RG=C('#b08a5a');
++  for(let i=0;i<(LQ?6:18);i++){const s=spot(110,300,1.6);if(!s)continue;const[x,zz]=s,len=3.5+R()*3.5,r=0.32+R()*0.22,yaw=R()*6.28,bk=BK();
++    g.m=3;push();T(x,r*0.85,zz);RY(yaw);RZ(Math.PI/2);T(0,-len/2,0);g.cyl(r*0.92,r,len,9,bk,false,true,0.08);pop();
++    for(const e of[-1,1]){g.m=16;push();T(x+Math.cos(yaw)*e*len/2,r*0.85,zz-Math.sin(yaw)*e*len/2);RY(yaw);RZ(Math.PI/2);T(0,e>0?-0.01:0.01-0.02,0);g.cyl(r*0.9,r*0.9,0.02,9,RG,true,false);pop();}
++    g.m=4;for(let k=0;k<3;k++){const t=(R()-0.5)*len*0.8;push();T(x+Math.cos(yaw)*t,r*1.6,zz-Math.sin(yaw)*t);SCL(0.5+R()*0.4,0.18,0.4+R()*0.3);g.sph(1,7,mixC('#3a6b2a','#567f34',R()),true);pop();}
++    if(R()<0.6){g.m=23;for(let k=0;k<3;k++){const t=(R()-0.5)*len*0.7;push();T(x+Math.cos(yaw)*t,r*1.2,zz-Math.sin(yaw)*t);RY(yaw);T(0,0,r*0.95);RX(Math.PI/2);SCL(1,0.5,1);g.sph(0.13,7,C('#ffb74d'),true);pop();}}
++    for(const t of[-0.35,0,0.35])Z.cols.push({x:x+Math.cos(yaw)*t*len,z:zz-Math.sin(yaw)*t*len,r:r+0.15});}
++  for(let i=0;i<(LQ?8:22);i++){const s=spot(60,360,1);if(!s)continue;const[x,zz]=s,r=0.42+R()*0.32,h=0.35+R()*0.6,bk=BK();
++    g.m=3;push();T(x,0,zz);g.cyl(r,r*1.18,h,10,bk,false,true,0.06);pop();g.m=16;push();T(x,h,zz);g.cyl(r*0.95,r*0.95,0.02,10,RG,true,false);pop();
++    g.m=3;for(let k=0;k<4;k++){const a=k/4*6.28+R();push();T(x+Math.sin(a)*r,0.05,zz+Math.cos(a)*r);RY(a);RX(1.15);g.cyl(0.04,0.14,0.7,5,bk,true,true);pop();}Z.cols.push({x,z:zz,r:r+0.1});}
++  // --- poison-mushroom grove: glowing clusters + giant landmark mushrooms (bioluminescent at night: mat 23)
++  const CAPS=['#e53935','#8e24aa','#26c6da','#7c4dff','#ff7043'];
++  for(let c=0;c<(LQ?20:64);c++){const s=spot(115,195,0.4);if(!s)continue;const[cx,cz]=s,n=3+(R()*5|0),cap=C(CAPS[(R()*CAPS.length)|0]);
++    for(let i=0;i<n;i++){const x=cx+(R()-0.5)*0.9,zz=cz+(R()-0.5)*0.9,h=0.12+R()*0.3,cr=0.08+R()*0.12;g.m=0;push();T(x,0,zz);RZ((R()-0.5)*0.3);g.cyl(cr*0.35,cr*0.45,h,6,C('#efe6d4'),false,true);
++      T(0,h,0);g.m=23;SCL(1,0.55,1);g.sph(cr,8,cap,true);pop();}}
++  for(let i=0;i<(LQ?3:9);i++){const s=spot(118,192,2.5);if(!s)continue;const[x,zz]=s,h=2.2+R()*2.4,cr=1.1+R()*1.0,cap=C(CAPS[i%CAPS.length]);
++    g.m=0;push();T(x,0,zz);hdCyl(g,0.22+cr*0.12,0.34+cr*0.16,h,10,C('#ece2cc'),3);pop();
++    g.m=0;push();T(x,h*0.72,zz);g.cyl(cr*0.42,0.2+cr*0.1,0.12,10,C('#f3ead8'),true,true);pop();
++    g.m=23;push();T(x,h-0.05,zz);SCL(1,0.6,1);g.sph(cr,14,cap,true);pop();
++    g.m=0;for(let k=0;k<9;k++){const a=R()*6.28,t=0.25+R()*0.55;push();T(x+Math.sin(a)*cr*t*1.05,h-0.05+cr*0.6*Math.sqrt(1-t*t)+0.015,zz+Math.cos(a)*cr*t*1.05);SCL(1,0.4,1);g.sph(0.07+R()*0.06,6,C('#fff8e1'),true);pop();}
++    Z.cols.push({x,z:zz,r:0.5});Z.lights.push({x,y:h*0.6,z:zz,c:cap[0]>cap[2]?[1.0,0.35,0.45]:[0.35,0.6,1.0],r:6.5,bi:0.85});}
++  // --- mossy ruins in the shadow-wolf thicket
++  for(const[rx,rz]of[[-17,212],[19,236],[-16,252],[17,200]]){if(!ok(rx,rz,0)&&!ok(rx+2,rz,0))continue;const ST2=()=>mixC('#7d7a72','#8f8a80',R());
++    for(let k=0;k<5;k++){const a=k/5*6.28+R()*0.4,x=rx+Math.sin(a)*3.4,zz=rz+Math.cos(a)*3.4,h=1.2+R()*3.2;g.m=12;push();T(x,0,zz);g.cyl(0.62,0.72,0.35,10,ST2(),true,true);T(0,0.35,0);
++        hdCyl(g,0.44,0.5,h,10,ST2(),Math.ceil(h/1.4));if(h>3.6){T(0,h,0);g.cyl(0.7,0.5,0.32,10,ST2(),true,true);}pop();Z.cols.push({x,z:zz,r:0.7});}
++    g.m=12;push();T(rx+1.2,0.45,rz-1.6);RY(R()*3);RZ(Math.PI/2);T(0,-1,0);g.cyl(0.46,0.46,2.0,10,ST2(),true,true);pop();Z.cols.push({x:rx+1.2,z:rz-1.6,r:0.8});
++    push();T(rx-0.6,0,rz+0.8);RY(R()*3);hdBox(g,3.2,1.1,0.6,ST2(),1);T(0.4,1.1,0);hdBox(g,1.8,0.5,0.55,ST2(),1);pop();Z.cols.push({x:rx-0.6,z:rz+0.8,r:1.5});
++    for(let k=0;k<6;k++)rock(g,rx+(R()-0.5)*7,rz+(R()-0.5)*7,0.25+R()*0.4,mixC('#76736b','#8d8a82',R()));}
++  // --- wolf-king den (cave mouth in a rock mound)
++  {const cx=-27,cz=279,face=Math.PI/2;g.m=6;for(let k=0;k<16;k++){const a=-1.4+k/15*2.8,rr=4.2+R()*1.2,x=cx-Math.cos(a)*rr*0.7,zz=cz+Math.sin(a)*rr,s=1.4+R()*1.6;
++      push();T(x,s*0.3,zz);RY(R()*6);SCL(s,s*(0.9+R()*0.6),s*0.95);g.sph(1,9,mixC('#4e5258','#666a70',R()),false,0.35);pop();Z.cols.push({x,z:zz,r:s*0.75});}
++    for(let k=0;k<6;k++){push();T(cx-1.5+R(),4.2+R()*1.2,cz+(R()-0.5)*4);RY(R()*6);SCL(2.2,1.2,2.0);g.sph(1,9,mixC('#4a4e54','#5e6268',R()),false,0.35);pop();}
++    g.m=0;push();T(cx+1.1,0,cz);RY(face);RX(-Math.PI/2);g.ring(0,2.6,0,Math.PI*2,24,C('#07070a'));pop();
++    push();T(cx+0.6,0.012,cz);g.box(2.4,0.02,5.2,C('#1a1a1e'));pop();
++    g.m=15;for(const dz of[-0.32,0.32]){push();T(cx+1.22,1.25,cz+dz-0.6);g.sph(0.07,6,C('#ff3b2f'),true);pop();}
++    for(let k=0;k<7;k++){const bx=cx+2.2+R()*3.2,bz=cz+(R()-0.5)*6;if(R()<0.4)hdSkull(g,bx,0,bz,R()*6,1.1);for(let b=0;b<3;b++)hdBone(g,bx+(R()-0.5)*0.7,0.03,bz+(R()-0.5)*0.7,R()*6,0.45+R()*0.25);}
++    g.m=0;for(let k=0;k<4;k++){push();T(cx+2.0,1.4+k*0.18,cz-3.0);RY(face);RZ(0.5);g.box(0.05,0.9,0.04,C('#2a2a2e'));pop();}}
++  // --- rune stone circle around the ancient glade
++  {const cz=326,rad=17,N=12;for(let k=0;k<N;k++){const a=k/N*6.283+0.13,x=Math.sin(a)*rad,zz=cz+Math.cos(a)*rad;if(Math.hypot(x+21,zz-332)<6||PLs.some(p=>Math.hypot(x-p[0],zz-p[1])<4))continue;
++      const h=2.6+R()*1.6;g.m=6;push();T(x,0,zz);RY(a+Math.PI/4);g.cyl(0.42,0.62,h,4,mixC('#7a7d82','#8c8f94',R()),true,false,0.12);pop();
++      g.m=15;push();T(x-Math.sin(a)*0.36,h*0.45,zz-Math.cos(a)*0.36);RY(a);g.box(0.22,0.9,0.04,C('#4de1d1'));T(0,0.35,0);RZ(0.8);g.box(0.08,0.45,0.04,C('#4de1d1'));pop();
++      Z.cols.push({x,z:zz,r:0.65});Z.lights.push({x:x-Math.sin(a)*1.0,y:1.3,z:zz-Math.cos(a)*1.0,c:[0.3,0.95,0.9],r:4.5,bi:0.9});}}
++  // --- pebbles along the path edges
++  for(let zz=40;zz<366;zz+=LQ?4:1.3){for(const s of[-1,1]){if(R()<0.45)continue;const x=px(zz)+s*(2.5+R()*0.9);if(Z.ponds.some(p=>Math.hypot(x-p.x,zz-p.z)<p.r+0.5))continue;
++      g.m=6;push();T(x,0.04,zz);RY(R()*6);SCL(0.12+R()*0.16,0.07+R()*0.07,0.1+R()*0.14);g.sph(1,6,mixC('#7f7a70','#9b958a',R()),false,0.3);pop();}}
++  g.m=pm;}
++// day butterflies (fireflies at night are in hd_town.js)
++{const _hb=hdAmb;hdAmb=function(){_hb();if(!Z||Z.theme!=='forest'||SHMODE||!window.KHD)return;const d=(window.__FU&&window.__FU.EC&&window.__FU.EC.day)||0;
++  if(d>0.5&&frame%11===0&&CAM.tz>36){const x=CAM.tx+rand(-10,10),z=CAM.tz+rand(0,18);parts.push({x,y:rand(0.5,1.8),z,vx:rand(-0.02,0.02),vy:rand(-0.002,0.01),vz:rand(-0.02,0.02),l:160,ml:160,c:C(pick(['#ffffff','#fff176','#f48fb1','#81d4fa','#ffb74d'])),s:0.09,g:-0.0001});}};}
++
+ // title background flyover
+ if(glOK){Z=ZONES[0];buildForest(Z);initNPCs(Z);try{kayLoad();}catch(e){console.warn(e);}CAM.tz=40;CAM.ty=2;}
