@@ -582,7 +582,12 @@ const POST_BLUR=`precision mediump float;varying vec2 vU;uniform sampler2D uT;un
 void main(){vec3 c=texture2D(uT,vU).rgb*0.227;
  c+=(texture2D(uT,vU+uD*1.38).rgb+texture2D(uT,vU-uD*1.38).rgb)*0.316;
  c+=(texture2D(uT,vU+uD*3.23).rgb+texture2D(uT,vU-uD*3.23).rgb)*0.07;gl_FragColor=vec4(c,1.0);}`;
-const POST_FINAL=`precision mediump float;varying vec2 vU;uniform sampler2D uT;uniform sampler2D uB;uniform vec2 uPx;uniform float uBloom,uSat,uCon,uVig,uTone,uTime,uRays;uniform vec2 uSun;uniform vec3 uTint;uniform sampler2D uDp;uniform float uEdge;uniform float uDof;uniform float uFoc;uniform float uFilt;
+const POST_FINAL=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 vU;uniform sampler2D uT;uniform sampler2D uB;uniform vec2 uPx;uniform float uBloom,uSat,uCon,uVig,uTone,uTime,uRays;uniform vec2 uSun;uniform vec3 uTint;uniform sampler2D uDp;uniform float uEdge;uniform float uDof;uniform float uFoc;uniform float uFilt;
 float lz(vec2 u){float d=texture2D(uDp,u).r;return 60.0/(300.2-d*299.8);}
 float lu(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
 vec3 fxaa(){vec3 cM=texture2D(uT,vU).rgb;
@@ -600,7 +605,7 @@ void main(){vec3 c=fxaa();
    if(coc>0.04){vec3 acc=c;float w=1.0;for(int i=0;i<12;i++){float a=float(i)*2.39996;float r=sqrt(float(i)+0.5)/3.5;vec2 off=vec2(cos(a),sin(a))*r*coc*uPx*7.0;
      vec2 u2=vU+off;float zs=texture2D(uDp,u2).r>0.9999?200.0:lz(u2);float ws=zs<z0-0.5?0.35:1.0;acc+=texture2D(uT,u2).rgb*ws;w+=ws;}c=mix(c,acc/w,smoothstep(0.04,0.3,coc));}}
  if(uEdge>0.0){float d0=texture2D(uDp,vU).r;if(d0<0.9999){float z0=lz(vU);vec2 o=uPx*1.0;
-   float zz=max(max(abs(lz(vU+vec2(o.x,0.0))-z0),abs(lz(vU-vec2(o.x,0.0))-z0)),max(abs(lz(vU+vec2(0.0,o.y))-z0),abs(lz(vU-vec2(0.0,o.y))-z0)));
+   float zr=lz(vU+vec2(o.x,0.0)),zl=lz(vU-vec2(o.x,0.0)),zu=lz(vU+vec2(0.0,o.y)),zd=lz(vU-vec2(0.0,o.y));float zz=max(min(max(abs(zr-z0),abs(zl-z0)),abs(zr+zl-2.0*z0)*1.5),min(max(abs(zu-z0),abs(zd-z0)),abs(zu+zd-2.0*z0)*1.5));
    float e=smoothstep(0.05,0.12,zz/z0)*(1.0-smoothstep(30.0,90.0,z0));c=mix(c,c*vec3(0.22,0.2,0.3),e*uEdge);}}
  vec3 bl=texture2D(uB,vU).rgb;float skyM=uEdge>0.0?step(0.9999,texture2D(uDp,vU).r):0.0;c+=bl*uBloom*(1.0-0.8*skyM)*(1.0-0.75*smoothstep(0.45,0.95,lu(c)));
  if(uRays>0.0){vec2 d=(uSun-vU)/14.0;vec2 p=vU;float acc=0.0,w=1.0;for(int i=0;i<14;i++){p+=d;acc+=lu(texture2D(uB,p).rgb)*w;w*=0.9;}c+=uTint*acc*0.09*uRays;}
@@ -622,7 +627,7 @@ function mkRT(w,h,depth){const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_
   if(depth&&!dt){rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);}
   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return{tex,fb,rb,w,h,ok,dt};}
 function freeRT(r){if(!r)return;gl.deleteFramebuffer(r.fb);gl.deleteTexture(r.tex);if(r.dt)gl.deleteTexture(r.dt);if(r.rb)gl.deleteRenderbuffer(r.rb);}
-function ensurePost(){if(POSTFAIL||!gfxLevel().hq||S.post===0)return;
+let EDGEHP=null;function ensurePost(){if(EDGEHP===null){try{const pf=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);EDGEHP=!!(pf&&pf.precision>=16);}catch(e){EDGEHP=true;}}if(POSTFAIL||!gfxLevel().hq||S.post===0)return;
   try{if(!POSTP){POSTP=mkProg(POST_VS,POST_FINAL);['uT','uB','uPx','uBloom','uSat','uCon','uVig','uTone','uTime','uRays','uSun','uTint','uDp','uEdge','uDof','uFoc','uFilt'].forEach(n=>PPU[n]=gl.getUniformLocation(POSTP,n));PPU.aQ=gl.getAttribLocation(POSTP,'aQ');
       PBRP=mkProg(POST_VS,POST_BRIGHT);['uT','uPx','uThr'].forEach(n=>PBRU[n]=gl.getUniformLocation(PBRP,n));PBRU.aQ=gl.getAttribLocation(PBRP,'aQ');
       PBLP=mkProg(POST_VS,POST_BLUR);['uT','uD'].forEach(n=>PBLU[n]=gl.getUniformLocation(PBLP,n));PBLU.aQ=gl.getAttribLocation(PBLP,'aQ');
@@ -647,7 +652,7 @@ function postProcess(){const o=postLook(),A=POST.a,B=POST.b;gl.disable(gl.DEPTH_
     gl.bindFramebuffer(gl.FRAMEBUFFER,A.fb);gl.bindTexture(gl.TEXTURE_2D,B.tex);gl.uniform2f(PBLU.uD,0,s/A.h);postQuad(PBLU.aQ);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(POSTP);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,POST.sc.tex);gl.uniform1i(PPU.uT,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,A.tex);gl.uniform1i(PPU.uB,1);
-  if(POST.sc.dt){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,POST.sc.dt);gl.uniform1i(PPU.uDp,2);gl.uniform1f(PPU.uEdge,0.85);
+  if(POST.sc.dt){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,POST.sc.dt);gl.uniform1i(PPU.uDp,2);gl.uniform1f(PPU.uEdge,EDGEHP?0.85:0);
     if(CS.on&&CSCAM&&S.dof!==0){const f=Math.hypot(CSCAM[3]-CSCAM[0],CSCAM[4]-CSCAM[1],CSCAM[5]-CSCAM[2]);gl.uniform1f(PPU.uDof,0.75);gl.uniform1f(PPU.uFoc,Math.max(1,f));}
     else if(PH.on&&PH.dof){const F=window.__FU,f=F?Math.hypot(F.ex-P.x,F.ey-(P.y+1.3),F.ez-P.z):6;gl.uniform1f(PPU.uDof,1.0);gl.uniform1f(PPU.uFoc,Math.max(1,f));}else gl.uniform1f(PPU.uDof,0);}
   else{gl.uniform1f(PPU.uEdge,0);gl.uniform1f(PPU.uDof,0);}
@@ -1905,7 +1910,7 @@ function drawFx(f){const a=f.t/f.mt;
   case 'boom':{const r=f.r*(0.35+(1-a)*0.75);push();T(f.x,f.y,f.z);SCL(r);draw(GEO.sphL,C('#ffcc66'),a*0.7,1,0);SCL(0.6);draw(GEO.sphL,C('#ffffff'),a*0.6,1,0);pop();
     push();T(f.x,0.06,f.z);SCL(f.r*(1.2-a*0.6));draw(GEO.ring,C('#ff7043'),a,1,0);pop();break;}
   case 'muzzle':push();T(f.x,f.y,f.z);SCL((f.big?0.6:0.3)*a+0.1);draw(GEO.sphL,C('#ffeb3b'),a,1,0);pop();break;
-  case 'after':OP={a:a*0.35,f:0.4};drawHuman(f.x,f.y,f.z,f.yaw,{body:'#64b5f6',hair:'#64b5f6',cape:'#64b5f6',anim:0,wk:null});OP={a:1,f:0};break;
+  case 'after':if(KGHO&&window.__P3D&&frame-__P3D<6)break;OP={a:a*0.5,f:0.1};drawHuman(f.x,f.y,f.z,f.yaw,{body:'#3f7fd6',hair:'#2f5fb0',cape:'#3f7fd6',skin:'#9cc4f5',pants:'#2f5fb0',anim:0,wk:null,amdlOff:1});OP={a:1,f:0};break;
   case 'clone':OP={a:a*0.7,f:0};drawHuman(f.x,f.y,f.z,f.yaw,{body:'#311b92',hair:'#000000',cape:'#1a0033',anim:0,wk:'dagger',atkP:1-a,step:1});OP={a:1,f:0};break;
   case 'mafter':push();T(f.x,f.y,f.z);RY(f.yaw);SCL(1,3,0.8);T(0,0.5,0);draw(GEO.boxC,C('#ff1744'),a*0.3,1,0);pop();break;
   case 'smoke':for(let i=0;i<5;i++){push();T(f.x+Math.cos(i*1.3)*(1-a)*1.2,f.y+Math.sin(i*1.3)*(1-a)*0.8,f.z+Math.sin(i*2.1)*(1-a)*1.2);SCL(0.5*a+0.2);draw(GEO.sphL,C('#503c78'),a*0.6,1,0);pop();}break;
@@ -4006,6 +4011,7 @@ function lookTarget(o,x,z){const key=o.key||'';
     if(Z&&Z.npcs){for(const n of Z.npcs){const v=sc(n.x,n.z,4.5);if(v<bd){bd=v;best=[n.x,1.6,n.z];}}}if(best)return best;
     if(typeof PET!=='undefined'&&S.pet&&S.pet.on&&Math.hypot(PET.x-x,PET.z-z)<2.5&&PET.sit)return[PET.x,0.3,PET.z];return null;}
   if(key[0]==='n'&&key.length>1&&!S.dead&&Math.hypot(P.x-x,P.z-z)<5)return[P.x,(P.y||0)+1.5,P.z];
+  if(KCHT&&key[0]==='n'&&key.length>1){const q=npcPartner(key,x,z);if(q)return[q.x,1.5,q.z];}
   if(key.startsWith('ani')&&Math.hypot(P.x-x,P.z-z)<4)return[P.x,(P.y||0)+1.5,P.z];
   return null;}
 function rotAbout(B,bi,q,ay,ax){const o=bi*12,cy=Math.cos(ay),sy=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax);
@@ -4026,6 +4032,44 @@ function kaHeadLook(o,x,z,yaw,MD,an){const key=o.key||'';let L=KLK.get(key);if(!
   rotAbout(B,cb,qc,L.y*0.3,0);rotAbout(B,hb,qc,L.y*0.3,0);
   const qh2=pq(hb,hq);rotAbout(B,hb,qh2,L.y*0.7,-L.p*KLOOKX);}
 let KLOOKX=1;
+// ---- v28p: rain (head ducked, shoulders up, occasional shake-off spray, splashes when running) ----
+let KRAN=1;const KRB=new Map();
+function isRain(){return typeof SEA!=='undefined'&&Z&&Z.theme==='forest'&&!Z.indoor&&(SEA.wx==='rain'||SEA.wx==='storm');}
+function kaRain(o,MD,an,x,z,yaw){const key=o.key||'';if(!KRAN||!key||!isRain()||o.atkP>=0||o.air)return;const idle=/^(idle|unIdle|idle2)/.test(an),st=SEA.wx==='storm'?1.3:1;
+  let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;h=Math.abs(h);const B=KA.B,H=1.615/(MD.sc||1);
+  const ph=(frame+h*17)%260,sk=idle&&ph<40?Math.sin(ph/40*Math.PI):0;
+  for(const bi of[4,5,6,7,9,10])B[bi*12+7]+=0.03*H*st;
+  const o2=12,q=[B[o2+1]*H*0.5+B[o2+3],B[o2+5]*H*0.5+B[o2+7],B[o2+9]*H*0.5+B[o2+11]],tw=sk*Math.sin(frame*1.9)*0.22,pt=(idle?0.13:0.18)*st;
+  rotAbout(B,1,q,tw*0.4,pt*0.4);for(const bi of[2,3,4,5,6,7,9,10])rotAbout(B,bi,q,tw,pt);
+  const o3=36,qh=[B[o3+1]*H*0.86+B[o3+3],B[o3+5]*H*0.86+B[o3+7],B[o3+9]*H*0.86+B[o3+11]];rotAbout(B,3,qh,tw*0.6,0.24*st);
+  if(!SHMODE&&Math.hypot(x-CAM.x,z-CAM.z)<16){const lb=KRB.get(key)||-999;
+    if(sk>0.6&&frame-lb>30){KRB.set(key,frame);if(KRB.size>200)KRB.clear();try{for(let i=0;i<10;i++){const a=Math.random()*6.283;part(x+Math.sin(a)*0.35,1.0+Math.random()*0.6,z+Math.cos(a)*0.35,'#a9d4ff',1,0.07,16,0.1,0.006);}}catch(e){}}
+    else if(o.run&&frame-lb>7){KRB.set(key,frame);try{part(x,0.06,z,'#bfe3ff',3,0.05,12,0.12,0.005);}catch(e){}}}}
+
+// ---- v28o: cold weather (shiver bursts, hunched shoulders, frosty breath puffs) ----
+let KCLD=1;const KCB=new Map();
+function isCold(){return typeof SEA!=='undefined'&&Z&&Z.theme==='forest'&&!Z.indoor&&(SEA.si===3||SEA.wx==='snow'||SEA.wx==='blizzard');}
+function kaCold(o,MD,an,x,z,yaw){const key=o.key||'';if(!KCLD||!key||!isCold()||o.atkP>=0||o.air)return;const idle=/^(idle|unIdle|idle2)/.test(an);
+  let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;h=Math.abs(h);const B=KA.B,H=1.615/(MD.sc||1);
+  const bz=SEA.wx==='blizzard'?1.4:1,ph=(frame+h*13)%(idle?150:220),sh=ph<36?Math.sin(ph/36*Math.PI)*bz:0;
+  const lift=(idle?0.022:0.012)*H*(1+sh*0.6);for(const bi of[4,5,6,7,9,10])B[bi*12+7]+=lift;
+  const o2=12,q=[B[o2+1]*H*0.5+B[o2+3],B[o2+5]*H*0.5+B[o2+7],B[o2+9]*H*0.5+B[o2+11]],tw=sh*Math.sin(frame*2.6)*0.05,pt=(idle?0.07:0.03);
+  rotAbout(B,1,q,tw*0.4,pt*0.4);for(const bi of[2,3,4,5,6,7,9,10])rotAbout(B,bi,q,tw,pt);
+  if(!SHMODE&&Math.hypot(x-CAM.x,z-CAM.z)<18){const lb=KCB.get(key);if(lb===undefined){KCB.set(key,frame-(h%100));}else if(frame-lb>=(o.run?50:105)){KCB.set(key,frame);if(KCB.size>200)KCB.clear();
+      try{const fx=Math.sin(yaw),fz=Math.cos(yaw),hy=(o.key==='P'?(P.y||0):0)+1.42;for(let i=0;i<4;i++)part(x+fx*(0.28+i*0.06),hy-i*0.01,z+fz*(0.28+i*0.06),'#d6e4f2',1,0.012,40,0.16+i*0.04,-0.0012);}catch(e){}}}}
+
+// ---- v28n: NPCs standing close together face each other and chat (talker gestures, listener nods) ----
+let KCHT=1;const NPCP=new Map();
+function npcPartner(key,x,z){if(!Z||!Z.npcs)return null;const c=NPCP.get(key);if(c&&c.f===frame)return c.q;let best=null,bd=3.6;
+  for(const n of Z.npcs){const k2='n'+(n.id||n.k);if(k2===key)continue;const d=Math.hypot(n.x-x,n.z-z);if(d<bd&&d>0.4){bd=d;best=n;}}
+  if(Math.hypot(P.x-x,P.z-z)<5)best=null;NPCP.set(key,{f:frame,q:best});return best;}
+function kaNpcChat(o,MD,an){const key=o.key||'';if(!KCHT||key[0]!=='n'||key.length<2||!/^(idle|unIdle|idle2)/.test(an))return;const c=NPCP.get(key);if(!c||!c.q||c.f<frame-2)return;
+  const k2='n'+(c.q.id||c.q.k),pair=[key,k2].sort(),turn=Math.floor(frame/170+pair[0].length*0.37)%2,talk=pair[turn]===key;
+  const B=KA.B,H=1.615/(MD.sc||1);
+  if(talk){const g=Math.sin(frame*0.21),g2=Math.max(0,Math.sin(frame*0.13));for(const bi of[7,9,10])B[bi*12+7]+=0.035*H*g2*(0.6+0.4*g);for(const bi of[4,5,6])B[bi*12+7]+=0.02*H*Math.max(0,Math.sin(frame*0.11+1.7));
+    const o2=12,q=[B[o2+1]*H*0.5+B[o2+3],B[o2+5]*H*0.5+B[o2+7],B[o2+9]*H*0.5+B[o2+11]];const pt=0.04*Math.sin(frame*0.17);rotAbout(B,1,q,0,pt*0.4);for(const bi of[2,3,4,5,6,7,9,10])rotAbout(B,bi,q,0,pt);}
+  else{const nd=Math.max(0,Math.sin(frame*0.09))**3*0.16;const o3=36,qh=[B[o3+1]*H*0.86+B[o3+3],B[o3+5]*H*0.86+B[o3+7],B[o3+9]*H*0.86+B[o3+11]];rotAbout(B,3,qh,0,nd);}}
+
 // ---- v28l: wading through ponds (sink to the shins, slower stride, arms up for balance, ripples) ----
 let KWAD=1;const WAD={w:0,lf:-1};
 function inPond(x,z){if(!Z||!Z.ponds)return 0;for(const p of Z.ponds){const d=Math.hypot(x-p.x,z-p.z);if(d<p.r)return Math.min(1,(p.r-d)/1.2);}return 0;}
@@ -4044,7 +4088,7 @@ function wadeTick(){if(!KWAD)return;const t=(P.onG&&P.dead<=0)?inPond(P.x,P.z):0
 let KGHO=1,KGHF=1;const GHO={L:[],lf:-1};
 function ghostDraw(){if(!KGHO||SHMODE||!GHO.L.length||!KA.P)return;GHO.L=GHO.L.filter(g=>frame-g.f<16);if(!GHO.L.length)return;
   const B0=KA.B.slice(),op=OP;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-  try{for(const g of GHO.L){const a=Math.max(0,1-(frame-g.f)/16)*0.55;if(a<0.02)continue;KA.B.set(g.B);push();STK[SP].set(g.M);OP={a,f:0.15};kaDrawBody(Object.assign({},g.o,{tint:g.tn==='f'?[1.6,1.15,0.4]:g.tn==='u'?[1.4,0.55,1.6]:[0.45,0.7,1.5]}),g.MD);pop();}}
+  try{for(const g of GHO.L){const a=Math.max(0,1-(frame-g.f)/16)*0.55;if(a<0.02)continue;KA.B.set(g.B);push();STK[SP].set(g.M);OP={a,f:0.15};kaDrawBody(Object.assign({},g.o,{tint:g.tn==='f'?[1.6,1.15,0.4]:g.tn==='u'?[1.4,0.55,1.6]:[0.45,0.7,1.5]}),g.MD||undefined);pop();}}
   finally{OP=op;gl.depthMask(true);KA.B.set(B0);}}
 {const _dp2=drawPlayer;drawPlayer=function(...a){const r=_dp2.apply(this,a);try{ghostDraw();}catch(e){}return r;};}
 
@@ -4260,6 +4304,7 @@ function footstep(){try{if(!AC||S.sound===false)return;const t=AC.currentTime,th
   const dur=snow?0.09:0.05,n=Math.floor(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++){const k=i/n;d[i]=(Math.random()*2-1)*Math.pow(1-k,snow?1.2:3);}
   const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type=stone?'bandpass':'lowpass';f.frequency.value=(stone?1800:snow?900:1300)*(0.9+Math.random()*0.2);f.Q.value=stone?1.2:0.7;const g=AC.createGain();g.gain.value=stone?0.05:0.035;src.connect(f).connect(g).connect(AC.destination);src.start(t);}catch(e){}}
 function kaRich(o,an,t,tm,AN,wk,em){const key=o.key||'';const me=key==='P';let s=KST.get(key);if(!s){if(KST.size>300)KST.clear();s={air:0,land:-99,idle0:tm,hit:-99,hp:0,wv:-99};KST.set(key,s);}
+  if(o.atkP>=0||o.air||em||o.wave||(me&&(P.dashT>0||P.inv>32||P.dead>0)))s.idle0=tm;
   const has=k=>!!AN[k];
   // attacks: wider move list per weapon
   if(o.atkP!==undefined&&o.atkP>=0&&wk&&KATK2[wk]&&!(me&&P.anOv)){const K=KATK2[wk],fn=(me?P.finN:o.fn)|0;const L=o.fin?K.f:K.c;let a=o.fin?L[Math.max(0,fn-1)%L.length]:L[((o.step|0)+2*(fn%2))%L.length];if(!has(a))a=an;
@@ -4287,11 +4332,40 @@ function kaRich(o,an,t,tm,AN,wk,em){const key=o.key||'';const me=key==='P';let s
     if(ph>0.5&&ph<0.72){if(role==='mage'&&has('spellIdle'))return ['spellIdle',tm];if(role==='guard'&&has('blockI'))return ['blockI',tm];if(role==='tough')return ['idle2',tm];if(has('unIdle'))return ['unIdle',tm];}
     if(ph>0.85&&ph<0.92&&has('use'))return ['use',(ph-0.85)/0.07*AN.use.dur];
     return ['idle',tm+((o.seed|0)%13)*0.3];}
+  // v28t: rest-sit on a town bench
+  if(me&&KRST&&RST.on&&has('sitC')){RST.lf=frame;RST.it=tm-RST.t0;return ['sitC',Math.min(AN.sitC.dur*0.985,RST.it*0.9)];}
   // player/others idle variety
-  if(an==='idle'||an==='idle2'){const it=tm-s.idle0;if(it>7&&!(me&&KPNT&&P.hp<DS.maxHp*0.3)){const c=Math.floor((it-7)/4)%3,a=['unIdle','idle2','interact'][c];if(has(a))return [a,(it-7)%4];}}
+  if(an==='idle'||an==='idle2'){const it=tm-s.idle0;if(it>7&&!(me&&KPNT&&P.hp<DS.maxHp*0.3)&&!(KCLD&&isCold())&&!(KRAN&&isRain())){const c=Math.floor((it-7)/4)%3,a=['unIdle','idle2','interact'][c];if(has(a))return [a,(it-7)%4];}}
   return [an,t];}
+// ---- v28t: rest on the ground in town (breath, look around, doze) ----
+let KRST=1;const RSIT=3.5,RST={on:0,t0:0,lf:-9,it:0,up:-99,nb:0,b:null};let BENCH=null,BENCHZ=-1;
+const BSEAT=0.5,BOFF=0.95;let BDROP=0.7;
+function benches(){if(BENCHZ===S.zone&&BENCH)return BENCH;BENCHZ=S.zone;BENCH=[];if(S.zone!==0||!Z||!Z.town)return BENCH;
+  const L=[];for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;L.push([Math.sin(a)*6.2,-8+Math.cos(a)*6.2,a+Math.PI]);}L.push([11,-9.2,Math.PI],[6.9,-14,Math.PI/2]);
+  for(const [x,z,r] of L){const yaw=r;BENCH.push({x,z,yaw,sx:x+Math.sin(yaw)*BOFF,sz:z+Math.cos(yaw)*BOFF,fx:Math.sin(yaw),fz:Math.cos(yaw)});}return BENCH;}
+function restTick(){if(!KRST)return;const s=KST.get('P'),tm=frame/60;if(!s){RST.on=0;return;}const it=tm-s.idle0;
+  if(RST.on){const b=RST.b;if(it<0.5||P.dead>0||S.zone!==0){RST.on=0;RST.b=null;RST.up=tm;if(Math.hypot(P.x-b.sx,P.z-b.sz)<0.3){P.x=b.x+b.fx*0.75;P.z=b.z+b.fz*0.75;}part(P.x,0.2,P.z,'#d7ccc8',6,0.06,18,0.22,0.002);return;}
+    const k=ease((tm-RST.t0)/0.45);P.x=lerp(RST.px,b.sx,k);P.z=lerp(RST.pz,b.sz,k);P.yaw=lerpAng(RST.py,b.yaw,k);if(P.vx!==undefined){P.vx=0;P.vz=0;}return;}
+  if(it>RSIT&&!(P.em&&P.em.t>0)&&P.dead<=0&&!(P.atkT>0)){let best=null,bd=1.7;for(const b of benches()){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<bd){bd=d;best=b;}}
+    if(best){RST.on=1;RST.b=best;RST.t0=tm;RST.px=P.x;RST.pz=P.z;RST.py=P.yaw;RST.nb=tm+4;part(best.x,BSEAT+0.05,best.z,'#bcaaa4',5,0.04,18,0.2,0.002);}}}
+{const _u=update;update=function(){_u();try{restTick();}catch(e){}};}
+
+function kaRest(o,MD,an){if(o.key!=='P'||!KRST)return;const B=KA.B,H=1.615/(MD.sc||1),tm=frame/60;
+  if(RST.on&&an==='sitC'&&RST.lf>=frame-2){const e=RST.it,dr=BDROP*ease(e/0.5)/(KA.SC*(o.sc||1)*MD.sc);for(let bi=0;bi<24;bi++)B[bi*12+7]-=dr;const w=Math.min(1,Math.max(0,(e-1.2)/1.2));if(w<=0)return;
+    const ph=frame*0.045,br=Math.sin(ph),o2=12,q=[B[o2+1]*H*0.5+B[o2+3],B[o2+5]*H*0.5+B[o2+7],B[o2+9]*H*0.5+B[o2+11]];
+    const doze=Math.min(1,Math.max(0,(e-22)/4)),nod=doze*(0.28+0.06*Math.sin(frame*0.02));
+    rotAbout(B,2,q,0,(0.035*br)*w);for(const bi of[3,4,5,6,7,9,10])rotAbout(B,bi,q,0,(0.035*br+0.06*doze)*w);
+    const o3=36,qh=[B[o3+1]*H*0.86+B[o3+3],B[o3+5]*H*0.86+B[o3+7],B[o3+9]*H*0.86+B[o3+11]];
+    const look=(1-doze)*(0.55*Math.sin(tm*0.37)*Math.max(0,Math.sin(tm*0.19+0.6))+0.12*Math.sin(tm*1.1));
+    rotAbout(B,3,qh,look*w,(nod+0.05*Math.max(0,Math.sin(tm*0.5)))*w);
+    // stretch every ~9s while awake
+    const sc=(e%9)/9;if(doze<0.5&&e>4&&sc>0.78){const k=Math.sin((sc-0.78)/0.22*Math.PI)*w;for(const bi of[5,6])rotAbout(B,bi,[B[48+1]*H*0.9+B[48+3],B[48+5]*H*0.9+B[48+7],B[48+9]*H*0.9+B[48+11]],0,-1.1*k);for(const bi of[9,10])rotAbout(B,bi,[B[84+1]*H*0.9+B[84+3],B[84+5]*H*0.9+B[84+7],B[84+9]*H*0.9+B[84+11]],0,-1.1*k);rotAbout(B,3,qh,0,-0.25*k);}
+    if(doze>0.6&&tm>RST.nb){RST.nb=tm+3.2;P.bub={s:'💤 Zzz…',t:110};}
+    return;}
+  const ue=tm-RST.up;if(ue<0.45){const k=1-ue/0.45,o2=12,q=[B[o2+1]*H*0.5+B[o2+3],B[o2+5]*H*0.5+B[o2+7],B[o2+9]*H*0.5+B[o2+11]];
+    for(const bi of[1,2,3,4,5,6,7,9,10])rotAbout(B,bi,q,0,0.32*k*k);for(let bi=0;bi<24;bi++)B[bi*12+7]-=0.09*H*k*k;}}
 // ---- v23: spring hair & skirt sway ----
-const KSW=new Map();const SW0=[0,0,0,0,0,0,0];
+let KWND=1;const KSW=new Map();const SW0=[0,0,0,0,0,0,0];
 function kaSway(o,x,y,z,yaw,an){const key=o.key||'';let f=KSW.get(key);
   if(!f||f.fr<frame-30||Math.hypot(x-f.px,z-f.pz)>3){if(KSW.size>300)KSW.clear();f={px:x,py:y,pz:z,yaw:yaw,fr:frame,sx:0,sy:0,sz:0,vx:0,vy:0,vz:0,kx:0,kz:0,ux:0,uz:0,out:[0,0,0,0,0,0,0]};KSW.set(key,f);}
   if(f.fr===frame)return f.out;const n=Math.min(3,Math.max(1,frame-f.fr));f.fr=frame;
@@ -4299,10 +4373,10 @@ function kaSway(o,x,y,z,yaw,an){const key=o.key||'';let f=KSW.get(key);
   const c=Math.cos(yaw),s=Math.sin(yaw);let lx=vx*c-vz*s,lz=vx*s+vz*c;
   let tx=-lx*0.03-wy*0.035,tz=-lz*0.03,ty=Math.max(-0.05,Math.min(0.12,-vy*0.012))+Math.min(0.03,Math.hypot(lx,lz)*0.004);
   if(o.atkP!==undefined&&o.atkP>=0)tx+=Math.sin(o.atkP*6.28)*0.05;
-  const L=Math.hypot(tx,tz);if(L>0.16){tx*=0.16/L;tz*=0.16/L;}
+  const LM=KWND?0.16+Math.min(0.08,Math.hypot(lx,lz)*0.012):0.16,L=Math.hypot(tx,tz);if(L>LM){tx*=LM/L;tz*=LM/L;}
   for(let i=0;i<n;i++){f.vx+=(tx-f.sx)*0.14;f.vy+=(ty-f.sy)*0.14;f.vz+=(tz-f.sz)*0.14;f.vx*=0.8;f.vy*=0.8;f.vz*=0.8;f.sx+=f.vx;f.sy+=f.vy;f.sz+=f.vz;
     f.ux+=(tx*0.7-f.kx)*0.1;f.uz+=(tz*0.7-f.kz)*0.1;f.ux*=0.78;f.uz*=0.78;f.kx+=f.ux;f.kz+=f.uz;}
-  const ind=typeof Z!=='undefined'&&Z&&(Z.theme==='dungeon'||Z.indoor);const wind=ind?0.004:(typeof SEA!=='undefined'&&SEA&&(SEA.wx==='storm'||SEA.wx==='blizzard')?0.03:0.012);
+  const ind=typeof Z!=='undefined'&&Z&&(Z.theme==='dungeon'||Z.indoor);let wind=ind?0.004:(typeof SEA!=='undefined'&&SEA&&(SEA.wx==='storm'||SEA.wx==='blizzard')?0.03:0.012);if(KWND){const wx=(typeof SEA!=='undefined'&&SEA)?SEA.wx:'clear',bw=ind?0.004:({storm:0.085,blizzard:0.09,rain:0.03,snow:0.022,leaves:0.028,petals:0.024}[wx]||0.015),gs=ind?0:0.5+0.5*Math.sin(frame*0.013+Math.sin(frame*0.037)*1.7);wind=bw*(0.5+gs)+Math.min(0.03,(f.spd||0)*0.005);}
   {const sp=Math.hypot(lx,lz);f.spd=(f.spd||0)+(sp-(f.spd||0))*0.3;const acc=(lz-(f.plz||0))*60/n;f.plz=lz;const tl=Math.max(-0.06,Math.min(0.17,lz*0.022+acc*0.004)),tb=Math.max(-0.13,Math.min(0.13,-wy*0.035*Math.min(1,sp/3)));
    f.lean=(f.lean||0)+(tl-(f.lean||0))*0.12;f.bank=(f.bank||0)+(tb-(f.bank||0))*0.12;
    if((f.pvy||0)<-5&&Math.abs(vy)<1.5)f.sq=9;f.pvy=vy;if(f.sq>0)f.sq--;
@@ -4332,11 +4406,11 @@ function kaHuman(x,y,z,yaw,o){if(!kaUse(o))return false;const far=Math.hypot(x-C
   if(MD!==KA.base){const r=kaRich(o,an,t,tm,AN,wk,em);an=r[0];t=r[1];if(MD.mb&&!SHMODE)o.mw=kaFace(o,an,tm,em);if(!SHMODE)o.sw=kaSway(o,x,y,z,yaw,an);}
   if(!AN[an])an='idle';if(!isFinite(t))t=0;kaPose((o.key||'')+(MD===KA.base?'':'~'+MD.ps),an,t,tm,AN);
   {const f=KSW.get(o.key||'');if(f&&!SHMODE){if(f.ry==null||o.atkP>=0||f.ryf<frame-3)f.ry=yaw;else if(f.ryf!==frame){let d=yaw-f.ry;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;f.ry+=d*Math.min(1,0.28*Math.max(1,frame-f.ryf));}f.ryf=frame;{let e=yaw-f.ry;while(e>Math.PI)e-=6.2832;while(e<-Math.PI)e+=6.2832;f.dl=e;}yaw=f.ry;}}
-  if(!SHMODE)try{kaHeadLook(o,x,z,yaw,MD,an);kaAtkTwist(o,MD,wk);kaHitReact(o,MD,yaw);kaNpcIdle(o,MD,an);kaBrake(o,MD,an,x,z,yaw);kaLand(o,MD,x,z);kaPant(o,MD,an);kaTurnLead(o,MD);kaCharge(o,MD);kaWade(o,MD);}catch(e){}
+  if(!SHMODE)try{kaHeadLook(o,x,z,yaw,MD,an);kaAtkTwist(o,MD,wk);kaHitReact(o,MD,yaw);kaNpcIdle(o,MD,an);kaBrake(o,MD,an,x,z,yaw);kaLand(o,MD,x,z);kaPant(o,MD,an);kaTurnLead(o,MD);kaCharge(o,MD);kaWade(o,MD);kaNpcChat(o,MD,an);kaCold(o,MD,an,x,z,yaw);kaRain(o,MD,an,x,z,yaw);kaRest(o,MD,an);}catch(e){}
   push();T(x,y,z);RY(yaw);{const f=KSW.get(o.key||'');if(f&&!SHMODE&&f.fr>=frame-2){if(f.lean)RX(f.lean);if(f.bank)RZ(f.bank);}}if(o.npc&&!o.run&&!o.near&&!SHMODE&&!(o.atkP>=0))RY(Math.sin(frame/60*0.33+(Math.abs(o.seed|0)%13))*0.22);if(o.atkP!==undefined&&o.atkP>=0&&o.wk&&!SHMODE&&!(o.wk==='pistol'||o.wk==='bow'||o.wk==='cannon')){const t=o.atkP,big=o.wk==='greatsword'?1.4:1;const tw=(t<0.22?-0.3*(t/0.22):t<0.5?-0.3+0.55*((t-0.22)/0.28):0.25*(1-(t-0.5)/0.5))*big;RY(tw*(o.fin?1.3:1));T(0,0,Math.sin(Math.min(1,t/0.55)*Math.PI)*0.14*big);}const sc=KA.SC*(o.sc||1)*MD.sc;{const f=KSW.get(o.key||'');const q=f&&f.sq>0?Math.sin(f.sq/9*Math.PI)*0.07:0;SCL(sc*(1+q*0.6),sc*(1-q),sc*(1+q*0.6));}
-  if(MD!==KA.base){if(SHMODE){if(OP.a>0.99)kaShadow(MD);}else{kaDrawBody(o,MD);if(o.key==='P'&&KGHO&&frame!==GHO.lf&&frame%2===0&&(P.dashT>0||(KGHF&&((P.fin&&P.atkT>0)||(P.ultS&&P.ultS.t<70))))){GHO.lf=frame;GHO.L.push({B:KA.B.slice(),M:STK[SP].slice(),o,MD,f:frame,tn:P.dashT>0?null:(P.ultS?'u':'f')});if(GHO.L.length>6)GHO.L.shift();}}}
+  if(MD!==KA.base){if(SHMODE){if(OP.a>0.99)kaShadow(MD);}else{kaDrawBody(o,MD);if(o.key==='P')window.__P3D=frame;if(o.key==='P'&&KGHO&&frame!==GHO.lf&&frame%2===0&&(P.dashT>0||(KGHF&&((P.fin&&P.atkT>0)||(P.ultS&&P.ultS.t<70))))){GHO.lf=frame;GHO.L.push({B:KA.B.slice(),M:STK[SP].slice(),o,MD,f:frame,tn:P.dashT>0?null:(P.ultS?'u':'f')});if(GHO.L.length>6)GHO.L.shift();}}}
   else if(o.ag==='m'&&S.heroM&&KAY.pieces.Hero_M){KAY.B.set(KA.B.subarray(0,KAY.B.length));kayDraw([['Hero_M']]);}
-  else if(SHMODE){if(OP.a>0.99)kaShadow();}else kaDrawBody(o);
+  else if(SHMODE){if(OP.a>0.99)kaShadow();}else{kaDrawBody(o);if(o.key==='P'){window.__P3D=frame;if(KGHO&&frame!==GHO.lf&&frame%2===0&&(P.dashT>0||(KGHF&&((P.fin&&P.atkT>0)||(P.ultS&&P.ultS.t<70))))){GHO.lf=frame;GHO.L.push({B:KA.B.slice(),M:STK[SP].slice(),o,MD:null,f:frame,tn:P.dashT>0?null:(P.ultS?'u':'f')});if(GHO.L.length>6)GHO.L.shift();}}}
   if(wk&&KWPN[wk]&&KAY.ok){KAY.B.set(KA.B.subarray(0,KAY.B.length));kayDraw(KWPN[wk].map(w=>[w]));}
   pop();return true;}
 const _drawHuman8=drawHuman;drawHuman=function(x,y,z,yaw,o){o.lod=Math.hypot(x-CAM.x,z-CAM.z)>14;if(kaHuman(x,y,z,yaw,o))return;_drawHuman8(x,y,z,yaw,o);};
@@ -5343,7 +5417,7 @@ function bossTick(){const m=STY.boss;if(!STY.fight||!m)return;P.inv=Math.max(P.i
   if(STY.ph===3&&r<=0.036&&!CS.on){STY.ph=4;m.sInv=1;for(let i=projs.length-1;i>=0;i--)if(!projs[i].pl)projs.splice(i,1);warns.length=0;STY.bolts=[];for(const x of mons)if(x!==m&&!x.dead&&!x.pvp){x.dead=true;x.y=-60;}csPlay('final',()=>{m.sInv=0;m.byP=true;STY.ally=null;killMon(m);if(STY.rematch){rematchWin();return;}for(const x of mons)if(!x.dead&&!x.pvp){x.dead=true;x.y=-60;}for(let i=projs.length-1;i>=0;i--)if(!projs[i].pl)projs.splice(i,1);warns.length=0;STY.fight=0;STY.boss=null;csPlay('ending',()=>{credStart(false);});});}
   if(STY.ally){const a=STY.ally;const tx=m.x+Math.sin(frame*0.01)*3,tz=m.z-3;a.vx=(tx-a.x)*0.04;a.vz=(tz-a.z)*0.04;a.x+=a.vx;a.z+=a.vz;a.yaw=Math.atan2(m.x-a.x,m.z-a.z);if(a.ap>=0){a.ap+=0.05;if(a.ap>1)a.ap=-1;}
     if(--a.cd<=0&&!m.sInv&&!CS.on){a.cd=55;a.ap=0;a.step=(a.step+1)%7;m.hp=Math.max(m.max*0.035,m.hp-m.max*0.012);m.flash=6;fx.push({k:'slash',x:m.x,y:m.y+1.6,z:m.z,yaw:a.yaw,r:2.6,col:'#80d8ff',t:14,mt:14,step:a.step});txt(m.x,m.y+m.h+0.5,m.z,'เรน!','#80d8ff',true);part(m.x,m.y+1.5,m.z,'#b3e5fc',10,0.12,24,0.25);}}}
-function allyDraw(){const a=STY.ally;if(!a||!STY.fight)return;drawActor({who:'ren',x:a.x,z:a.z,y:0.1,yaw:a.yaw,ghost:true,al:0.6,an:a.ap>=0?'swing':(Math.hypot(a.vx||0,a.vz||0)>0.03?'run':null),ph:a.ap,step:a.step},true);if(frame%3===0)part(a.x+rand(-0.4,0.4),rand(0.3,1.9),a.z+rand(-0.4,0.4),'#81d4fa',1,0.01,40,0.2,-0.004);}
+function allyDraw(){const a=STY.ally;if(!a||!STY.fight)return;if(CS.on)return;drawActor({who:'ren',x:a.x,z:a.z,y:0.1,yaw:a.yaw,ghost:true,al:0.6,an:a.ap>=0?'swing':(Math.hypot(a.vx||0,a.vz||0)>0.03?'run':null),ph:a.ap,step:a.step},true);if(frame%3===0)part(a.x+rand(-0.4,0.4),rand(0.3,1.9),a.z+rand(-0.4,0.4),'#81d4fa',1,0.01,40,0.2,-0.004);}
 {const _di=die;die=function(){if(Z&&Z.story){if(STY.fight){for(const m of mons)if(m.ev==='story')m.dead=true;STY.fight=0;STY.rematch=0;STY.boss=null;STY.ally=null;STY.ecl=0;STY.lost=1;setTimeout(()=>chat('🗡️ เรน','...ลุกขึ้นเถอะ เราจะลองอีกครั้ง ข้ายังอยู่ตรงนี้'),3000);}
   if(STY.m2){for(const m of mons)if(m.ev==='story')m.dead=true;STY.m2=null;STY.fb=null;document.body.classList.remove('fbFire');}}return _di();};}
 {const _mw=musWant;musWant=function(){if(Z&&Z.story&&STY.mus)return STY.mus;if(Z&&Z.story&&STY.fight)return 'boss';return _mw();};}
@@ -5536,12 +5610,12 @@ const CSDEF={
   {d:380,noKat:true,cam:camL([-4.6,1.45,113.6,-6.9,1.05,117],[-5,1.35,114.2,-6.9,1.05,117]),say:['yuki','งั้นยูกิให้ริบบิ้นเส้นนี้นะ... มันจะคุ้มครองพี่เอง'],
    act:t=>{const x=lerp(Y0[0],Y1[0],ease(t*2)),z=lerp(Y0[1],Y1[1],ease(t*2));return[{who:'ren',x:R[0],z:R[1],yaw:atan(R[0],R[1],x,z)},{who:'yuki',x,z,yaw:atan(x,z,R[0],R[1]),an:t<0.5?'run':null},{who:'light',x:-6.85,y:1.0,z:117.0,s:0.06,col:'#e53935',al:t>0.5?1:0}];}},
   {d:340,noKat:true,cam:camL([-8.8,1.3,114.6,-6.6,1.2,117.3],[-8.5,1.25,114.9,-6.6,1.2,117.3]),say:['yuki','สัญญานะ... ว่าพี่จะไม่ทิ้งยูกิไปไหน'],act:()=>[{who:'ren',x:R[0],z:R[1],yaw:atan(R[0],R[1],Y1[0],Y1[1])},{who:'yuki',x:Y1[0],z:Y1[1],yaw:atan(Y1[0],Y1[1],R[0],R[1])},{who:'light',x:-6.85,y:1.0,z:117.0,s:0.06,col:'#e53935',al:1}]},
-  {d:340,noKat:true,cam:camL([-4.6,1.55,118.8,-7.2,1.25,116.6],[-4.9,1.5,118.4,-7.2,1.25,116.6]),say:['ren','สัญญา... ตราบใดที่ดาบเล่มนี้ยังอยู่'],act:()=>[{who:'ren',x:R[0],z:R[1],yaw:atan(R[0],R[1],Y1[0],Y1[1])},{who:'yuki',x:Y1[0],z:Y1[1],yaw:atan(Y1[0],Y1[1],R[0],R[1]),an:'wave'}]},
+  {d:340,noKat:true,cam:camL([-4.0,1.7,118.6,-7.3,1.2,116.4],[-4.3,1.65,118.1,-7.3,1.2,116.4]),say:['ren','สัญญา... ตราบใดที่ดาบเล่มนี้ยังอยู่'],act:()=>[{who:'ren',x:R[0],z:R[1],yaw:atan(R[0],R[1],Y1[0],Y1[1])},{who:'yuki',x:Y1[0],z:Y1[1],yaw:atan(Y1[0],Y1[1],R[0],R[1]),an:'wave'}]},
   {d:400,fadeOut:90,white:1,noKat:true,cam:camL([-7.5,1.5,109.6,-7.4,1.5,116],[-7.5,3.2,104,-4,10,150]),say:['nar','(เสียงของดาบ) ...นั่นคือคืนสุดท้าย ที่ข้าได้เห็นเธอยิ้ม'],act:()=>[{who:'ren',x:R[0],z:R[1],yaw:atan(R[0],R[1],Y1[0],Y1[1])},{who:'yuki',x:Y1[0],z:Y1[1],yaw:atan(Y1[0],Y1[1],R[0],R[1])}]}];},
  mem2a:()=>{const K=[0,58.5];return[
   {d:320,fadeIn:45,fb:'fire',mus:'eclipse',hideP:true,noKat:true,title:['ความทรงจำที่ 2','คืนจันทร์ดับ'],cam:camL([7,8.5,33,0,2,57],[5,6.2,41,0,3,58]),act:()=>[{who:'kuro',x:K[0],z:K[1],yaw:Math.PI},{who:'yuki',x:1.3,y:1.3+Math.sin(frame*0.06)*0.1,z:56.4,yaw:Math.PI},{who:'light',x:1.3,y:2.0,z:56.4,s:0.25,col:'#f8bbd0',al:0.6}]},
   {d:340,cam:camL([4.2,1.1,49.5,0,4.6,58.5],[3.2,0.9,50.8,0,5,58.5]),say:['kuro','พลังแห่งจันทร์ดับ... ต้องการวิญญาณที่บริสุทธิ์ที่สุดเป็นเครื่องสังเวย'],act:()=>[{who:'kuro',x:K[0],z:K[1],yaw:Math.PI,an:'d_cast'},{who:'yuki',x:1.3,y:1.3,z:56.4,yaw:Math.PI}],tick(){shake(0.05);}},
-  {d:250,cam:camL([2.6,1.6,53.6,1.3,1.8,56.4],[2.4,1.7,54,1.3,1.9,56.4]),say:['yuki','พี่เรน!! ช่วยด้วย!'],act:()=>[{who:'kuro',x:K[0],z:K[1],yaw:Math.PI},{who:'yuki',x:1.3,y:1.3,z:56.4,yaw:Math.PI,an:'wave'},{who:'light',x:1.3,y:2.0,z:56.4,s:0.25,col:'#f8bbd0',al:0.6}]},
+  {d:250,cam:camL([-1.3,1.45,53.2,1.1,2.0,56.6],[-1.0,1.5,53.7,1.1,2.1,56.6]),say:['yuki','พี่เรน!! ช่วยด้วย!'],act:()=>[{who:'kuro',x:K[0],z:K[1],yaw:Math.PI},{who:'yuki',x:1.3,y:1.3,z:56.4,yaw:Math.PI,an:'wave'},{who:'light',x:1.3,y:2.0,z:56.4,s:0.25,col:'#f8bbd0',al:0.6}]},
   {d:260,cam:t=>{const z=lerp(41,48.5,ease(t));return[0.8,1.8,z-4,0,1.3,z+2];},say:['ren','ยูกิ!! ปล่อยน้องข้านะ!'],act:t=>[{who:'ren',x:0,z:lerp(41,48.5,ease(t)),yaw:0,an:'run'},{who:'kuro',x:K[0],z:K[1],yaw:Math.PI}]},
   {d:240,fadeOut:30,cam:camL([0,9,40,0,1,52],[0,10,42,0,1,52]),say:['nar','(คุณกำลังเห็นผ่านสายตาของเรน — ปกป้องหมู่บ้าน!)'],act:()=>[{who:'kuro',x:K[0],z:K[1],yaw:Math.PI}]}];},
  mem2b:()=>{const K=[0,57],RL=[0.4,50.2];return[
@@ -5570,9 +5644,9 @@ const CSDEF={
  altar:()=>{const RN=[0,129.2];const ANS=['เพราะเจ้าคือเพื่อนของข้า','เพราะใต้ความแค้นนั้น ข้าเห็นหัวใจที่ยังรักใครบางคนอยู่','เพราะเราสู้มาด้วยกัน และจะสู้ไปด้วยกันจนถึงที่สุด'];return[
   {d:320,fadeIn:40,mus:'memory',hideP:false,fb:null,on(){P.x=0;P.z=126.2;P.yaw=0;},cam:camL([4,1.7,127.4,0,1.4,128],[3.6,1.6,127.7,0,1.4,128]),say:['ren','...ความทรงจำกลับมาครบแล้ว รวมถึงชื่อที่ข้าลืมไปนานแสนนาน... ยูกิ'],
    act:t=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:Math.min(0.55,t*0.9)}],tick(t){if(t<0.6&&frame%2===0)part(P.x+0.4,1.0,P.z+0.3,'#b3e5fc',1,0.04,40,0.16,-0.004);}},
-  {d:330,cam:camL([0.9,1.9,124.5,0,1.5,129.2],[0.7,1.8,125.1,0,1.5,129.2]),say:['ren','ทำไม... ทำไมเจ้าถึงไม่ทอดทิ้งข้า'],act:()=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:0.55}]},
+  {d:330,cam:camL([1.6,2.2,124.0,0,1.5,129.2],[1.4,2.1,124.6,0,1.5,129.2]),say:['ren','ทำไม... ทำไมเจ้าถึงไม่ทอดทิ้งข้า'],act:()=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:0.55}]},
   {d:360,cam:camL([2.8,1.8,132.6,0,1.3,126.4],[2.5,1.7,132.2,0,1.3,126.4]),say:['ren','ทั้งที่ข้าเป็นแค่ดาบที่เต็มไปด้วยความแค้น... ดาบที่ใครๆ ก็ทิ้งขว้าง'],act:()=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:0.55}]},
-  {d:100000,choice:ANS,cam:camL([0.5,1.8,124.9,0,1.55,129.2],[0.45,1.75,125.2,0,1.55,129.2]),say:['ren','ทำไมเจ้าถึงยังศรัทธาในตัวข้า... เพราะอะไรกัน'],act:()=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:0.55}]},
+  {d:100000,choice:ANS,cam:camL([-1.5,2.1,124.5,0,1.55,129.2],[-1.35,2.05,124.9,0,1.55,129.2]),say:['ren','ทำไมเจ้าถึงยังศรัทธาในตัวข้า... เพราะอะไรกัน'],act:()=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:0.55}]},
   {d:300,cam:camL([-1.4,1.7,128.6,0,1.5,126.2],[-1.2,1.65,128.3,0,1.5,126.2]),say:()=>['me',ANS[story().ans||0]],act:()=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:0.55}]},
   {d:380,cam:camL([0.6,1.8,127.2,0,1.6,129.2],[0.5,1.75,127.5,0,1.6,129.2]),say:['ren','...หลายร้อยปีที่ผ่านมา ไม่มีใครเคยตอบข้าแบบนี้เลย'],act:()=>[{who:'ren',x:RN[0],z:RN[1],yaw:Math.PI,ghost:true,al:0.6}]},
   {d:380,fadeOut:30,cam:camL([3,1.6,127,0,1.4,128],[3.3,1.7,126.4,0,1.4,128]),say:['ren','ถ้าอย่างนั้น... ครั้งนี้ ให้ข้าได้สู้เคียงข้างเจ้า เป็นครั้งสุดท้าย'],
@@ -5594,18 +5668,18 @@ const CSDEF={
   {d:220,hideP:true,cam:camL(cp(5.6,2.4,bx,1.8,bz),cp(4.8,2.2,bx,1.8,bz)),say:['ren','...หัวใจดวงเดียว!'],
    act:()=>[{who:'me',x:bx-0.9,z:bz-1.4,yaw:atan(bx-0.9,bz-1.4,bx,bz),an:'swing',ph:0.3},{who:'ren',x:bx+0.9,z:bz-1.4,yaw:atan(bx+0.9,bz-1.4,bx,bz),an:'swing',ph:0.3,ghost:true,al:0.6},{who:'kuro',x:bx,z:bz,yaw:Math.PI}],
    tick(t,f){const c1=CS.pt<30&&f>=30,c2=CS.pt<44&&f>=44;if(c1||c2){fx.push({k:'slash',x:bx,y:1.9,z:bz,yaw:c1?0.6:-0.6,r:4.2,col:c1?'#ffffff':'#80d8ff',t:22,mt:22,step:c1?0:1});shake(0.9);flashA=0.8;part(bx,2,bz,'#ffffff',30,0.3,30,0.3);}}},
-  {d:380,fadeOut:70,white:1,hideP:true,cam:camL(cp(4.4,1.3,bx,2.2,bz),cp(3.9,1.5,bx,2.6,bz)),say:['kuro','แสง... นี่หรือ... สิ่งที่ข้าไม่เคยมี...'],
+  {d:380,fadeOut:70,white:1,hideP:true,cam:(()=>{const a3=camClear(bx,bz,8.2,Math.PI),s3=Math.sin(a3),c3=Math.cos(a3);return t=>{const r=8.2-t*0.9,ty=2.6-t*1.4;return [bx+s3*r,2.3-t*0.5,bz+c3*r,bx,ty,bz];};})(),say:['kuro','แสง... นี่หรือ... สิ่งที่ข้าไม่เคยมี...'],
    act:t=>[{who:'kuro',x:bx,y:-t*2.5,z:bz,yaw:Math.PI}],tick(t){STY.ecl=Math.max(0,0.85-t);for(let i=0;i<3;i++)part(bx+rand(-1.2,1.2),rand(0.5,4)-t*2,bz+rand(-1.2,1.2),pick(['#4a148c','#7c4dff','#ffffff']),1,0.04,50,0.3,-0.01);}}];},
  ending:()=>{const Y=[-8.3,116.6],R0=[-4.9,118.8],PP=[-2.6,117.4];return[
   {d:380,fadeIn:100,white:1,mus:'ending',hideP:false,fb:null,on(){STY.ecl=0;STY.dawn=0;P.x=PP[0];P.z=PP[1];P.yaw=-Math.PI/2;},cam:camL([0,1.6,110,0,4,130],[0,1.4,108,0,9,152]),say:['nar','(แสงจันทร์กลับคืนสู่ศาลเจ้า... ดอกซากุระบานสะพรั่งในชั่วพริบตา)'],tick(t){STY.bloom=t;}},
   {d:360,cam:camL([-2.2,1.6,122.2,-6.6,1.2,117.4],[-2.6,1.55,121.8,-6.6,1.2,117.4]),say:['yuki','พี่เรน... มาช้าจังเลยนะ'],
    act:t=>[{who:'yuki',x:Y[0],z:Y[1],yaw:atan(Y[0],Y[1],R0[0],R0[1]),ghost:true,al:Math.min(0.65,t*1.2)},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],Y[0],Y[1]),ghost:true,al:Math.min(0.6,t*1.2)}]},
   {d:360,cam:camL([-5.6,1.5,121.2,-5.6,1.3,117.6],[-5.9,1.45,120.8,-5.6,1.3,117.6]),say:['ren','ยูกิ... พี่จำชื่อเธอได้แล้ว ขอโทษที่ให้รอนะ พี่มาตามสัญญาแล้ว'],act:()=>[{who:'yuki',x:Y[0],z:Y[1],yaw:atan(Y[0],Y[1],R0[0],R0[1]),ghost:true,al:0.65,an:'wave'},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],Y[0],Y[1]),ghost:true,al:0.6}]},
-  {d:380,cam:camL([-1.0,1.7,119.4,-4.9,1.5,118.8],[-1.3,1.65,119.2,-4.9,1.5,118.8]),say:['ren','ขอบคุณ... ที่ไม่ทอดทิ้งข้า'],act:()=>[{who:'yuki',x:Y[0],z:Y[1],yaw:1.2,ghost:true,al:0.65},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],PP[0],PP[1]),ghost:true,al:0.6}]},
+  {d:380,cam:camL([-0.6,1.8,120.8,-4.9,1.5,118.8],[-0.95,1.75,120.6,-4.9,1.5,118.8]),say:['ren','ขอบคุณ... ที่ไม่ทอดทิ้งข้า'],act:()=>[{who:'yuki',x:Y[0],z:Y[1],yaw:1.2,ghost:true,al:0.65},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],PP[0],PP[1]),ghost:true,al:0.6}]},
   {d:440,cam:camL([-5.9,1.6,120.6,-2.6,1.4,117.4],[-6.1,1.55,120.3,-2.6,1.4,117.4]),say:['ren','ขอบคุณที่ยังศรัทธาในตัวข้า... แม้ในวันที่ข้าไม่เชื่อในตัวเองเลย'],act:()=>[{who:'yuki',x:Y[0],z:Y[1],yaw:1.2,ghost:true,al:0.65},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],PP[0],PP[1]),ghost:true,al:0.6}]},
   {d:460,cam:camL([-1.4,1.8,121.6,-5,1.4,117.8],[-1.8,1.7,121.2,-5,1.4,117.8]),say:['ren','ความแค้นของข้าจบลงแล้ว... สิ่งที่เหลืออยู่ คือความทรงจำที่ได้เดินทางกับเจ้า'],act:()=>[{who:'yuki',x:Y[0],z:Y[1],yaw:1.2,ghost:true,al:0.65},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],PP[0],PP[1]),ghost:true,al:0.6}]},
   {d:460,cam:camL([-3.8,1.5,119.6,-4.9,1.6,118.8],[-3.95,1.5,119.45,-4.9,1.6,118.8]),say:['ren','อย่าร้องไห้นะ... เราจะพบกันอีก ในทุกคืนที่พระจันทร์เต็มดวง'],act:()=>[{who:'yuki',x:Y[0],z:Y[1],yaw:1.2,ghost:true,al:0.65},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],PP[0],PP[1]),ghost:true,al:0.6}]},
-  {d:780,fadeOut:150,cam:camL([0.6,1.5,113,-4.6,1.8,118],[0.4,1.0,107,-4.2,16,138]),
+  {d:780,fadeOut:150,cam:camL([0.6,1.5,113,-4.6,1.8,118],[0.4,1.7,108.6,-4.2,16,138]),
    act:t=>{const up=ease(Math.max(0,(t-0.18)/0.82));return[{who:'yuki',x:Y[0],z:Y[1],yaw:1.2,ghost:true,al:0.65,an:t>0.25?'wave':null},{who:'ren',x:R0[0],z:R0[1],yaw:atan(R0[0],R0[1],PP[0],PP[1]),ghost:true,al:Math.max(0,0.6-t*2.2)},
      {who:'light',x:lerp(R0[0],-3.6,up),y:lerp(1.4,22,up),z:lerp(R0[1],132,up),s:0.34,col:'#e1f5fe',al:Math.min(0.95,t*4)}];},
    tick(t){if(t<0.45&&frame%1===0)part(P.x+rand(-0.1,0.6),rand(0.6,1.6),P.z+rand(-0.3,0.3),pick(['#e1f5fe','#b3e5fc','#ffffff','#fff59d']),1,0.015,55,0.1,-0.004);
