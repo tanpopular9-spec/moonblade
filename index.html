@@ -3390,7 +3390,7 @@ function buildTown(g,R){
   for(let i=-3.4;i<=3.4;i+=0.5){push();T(i,0,B);g.box(0.1,5.2,0.1,C('#2b2b2b'));pop();}for(let y=0.8;y<5;y+=1.1){push();T(0,y,B);g.box(7,0.1,0.1,C('#2b2b2b'));pop();}
   for(const s of[-1,1]){for(let x=7.6;x<=W-0.2;x+=1)Z.cols.push({x:s*x,z:F,r:0.6});Z.cols.push({x:s*5.4,z:F,r:1.75});}
   // --- central avenue: lamps & spawn plaza ---
-  for(let zz=-26;zz<=30;zz+=8){lampPost(g,-6.4,zz);if(zz<18||zz>28)lampPost(g,6.4,zz);}
+  for(let zz=-26;zz<=30;zz+=8){const L=((zz+26)/8)%2===0;if(L)lampPost(g,-6.4,zz);else if(zz<18||zz>28)lampPost(g,6.4,zz);}
   bigFountain(g,0,-8);
   for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;bench(g,Math.sin(a)*6.2,-8+Math.cos(a)*6.2,a+Math.PI);}
   for(const s of[-1,1]){flowerBed(g,s*9.5,-8,1.6,5,R);}
@@ -3426,7 +3426,7 @@ function buildTown(g,R){
   Z.cols.push({x:-11.2,z:-24.5,r:1.2},{x:-11.2,z:-22.5,r:1.2},{x:-13.5,z:-24.5,r:1.2},{x:-13.5,z:-22.5,r:1.2});
   // --- east-centre: little park pond ---
   g.m=5;if(!window.KHD){push();T(11,0.035,-14);g.ring(0,3,0,Math.PI*2,26,C('#1b3140'));pop();}g.m=-1;
-  for(let k=0;k<16;k++){const a=k/16*6.28;rock(g,11+Math.sin(a)*3.25,-14+Math.cos(a)*3.25,0.28+R()*0.25,mixC('#5f646a','#7b8086',R()));}
+  for(let k=0;k<16;k++)R();
   Z.cols.push({x:11,z:-14,r:3.1});bench(g,11,-9.2,Math.PI);bench(g,6.9,-14,Math.PI/2);
   // --- edge trees & flowers (never on paths) ---
   const tree=(x,zz,s)=>{if(R()<0.5)roundTree(g,x,zz,s,mixC('#2f6b35','#4a8040',R()));else pine(g,x,zz,s,mixC('#1d4428','#2c5e35',R()),mixC('#2a5a33','#356d3c',R()));Z.cols.push({x,z:zz,r:0.42*s});};
@@ -3440,8 +3440,8 @@ function buildTown(g,R){
   for(const s of TSHOP)shopStall(g,s,R);
   medArch(g,21.7,29.7,TMK.z1);medArch(g,21.7,29.7,TMK.z0);
   const gaps=[18.5,9.5,0.5,-8.5,-17.5];
-  for(const zz of gaps){if(zz!==9.5){lampPost(g,22.2,zz,3.2);planter(g,19.6,zz,R);}if(zz!==9.5&&zz!==0.5)lampPost(g,29.2,zz,3.2);}
-  lampPost(g,29.2,-8.5,3.2);
+  for(const zz of gaps){if(zz!==9.5){if(zz===18.5||zz===-8.5)lampPost(g,22.2,zz,3.2);planter(g,19.6,zz,R);}}
+  lampPost(g,29.2,-17.5,3.2);
   for(let zz=TMK.z1-2.5,i=0;zz>TMK.z0+2;zz-=4.4,i++)lightString(g,21.4,zz,30.0,zz-2.2,4.7);
   for(const zz of[TMK.z1-1.2,TMK.z0+1.2]){planter(g,22.6,zz,R);planter(g,28.8,zz,R);}
   // grass tufts on town lawns
@@ -4757,7 +4757,7 @@ function mktGate(g){const gx=17.4,gz=9.5,stn=C('#9b958a'),dk=C('#6e695f'),tb=C('
   // cobbled approach with iron lanterns
   push();T(11.2,0.015,gz);g.box(12.4,0.03,2.6,C('#857d72'));pop();
   for(let x=6.5;x<=15.5;x+=3){for(let k=0;k<6;k++){push();T(x-1.2+k*0.45,0.035,gz+((k*5)%3-1)*0.6);g.box(0.36,0.02,0.36,C('#6f675d'));pop();}}
-  for(const x of[7,11,15])for(const sd of[-1,1]){push();T(x,0,gz+sd*1.75);g.box(0.14,2.2,0.14,C('#2b2b2b'));T(0,2.2,0);g.box(0.32,0.4,0.32,C('#fff1b0'));T(0,0.4,0);g.cyl(0,0.26,0.25,4,C('#2b2b2b'));pop();Z.lights.push({x,y:2.3,z:gz+sd*1.75,c:[1,0.78,0.45],r:5});}
+  for(const x of[7,15])for(const sd of[(x===7?-1:1)]){push();T(x,0,gz+sd*1.75);g.box(0.14,2.2,0.14,C('#2b2b2b'));T(0,2.2,0);g.box(0.32,0.4,0.32,C('#fff1b0'));T(0,0.4,0);g.cyl(0,0.26,0.25,4,C('#2b2b2b'));pop();Z.lights.push({x,y:2.3,z:gz+sd*1.75,c:[1,0.78,0.45],r:5});}
   // tower legs + arch
   for(const dz of[-1.85,1.85]){push();T(gx,0,gz+dz);g.box(3.0,0.4,1.3,dk);g.box(2.8,3.6,1.1,stn);pop();Z.cols.push({x:gx-0.8,z:gz+dz,r:0.6},{x:gx+0.8,z:gz+dz,r:0.6});}
   for(let i=0;i<5;i++){const t=(i+0.5)/5,dz=-1.3+t*2.6,yy=3.0+Math.sin(t*Math.PI)*0.55;push();T(gx,yy,gz+dz);g.box(2.8,3.6-yy+0.6,0.55,stn);pop();}
@@ -7542,26 +7542,25 @@ function hdSeaDraw(m,a,c,fl){const k=m.d.draw||m.t;if(k==='crab'){seaDrawCrab(m,
 // the kraken waits in the deep water beyond the apron, facing the arena
 {const _sm=spawnMon;spawnMon=function(t,x,z,lv,reg){const m=_sm(t,x,z,lv,reg);if(t==='kraken'){m.x=0;m.z=386;m.kz=386;m.y=0;m.yaw=Math.PI;m.hx=0;m.hz=386;}return m;};}
 // ---------- village warp pond (zone 0 only): step in to dive to the sea stage ----------
-const SWP={x:-12,z:-5,r:2.4};
+const SWP={x:-23,z:288,r:2.2};
+// hidden glade deep in the forest: a dark natural pool, no sign or standing stones, only a faint glow
 function seaWarpPond(g){const pm=g.m,R=seeded(4242),{x,z,r}=SWP;
-  g.m=12;push();T(x,0,z);g.cyl(r+0.45,r+0.52,0.32,32,C('#8f897b'),false,true);T(0,0.32,0);g.ring(r-0.02,r+0.45,0,Math.PI*2,32,C('#a8a190'));pop();
-  hdPondWater(g,x,0.3,z,r,{deep:'#01070f',mid:'#04182e',shal:'#0a3a5e',foam:'#5fd8f0',seg:28,k1:0.35,k2:0.8});
-  for(let i=0;i<6;i++){const a=i/6*6.283+0.26,sx=x+Math.sin(a)*(r+1.45),sz=z+Math.cos(a)*(r+1.45),hh=1.7+(i%2)*0.6;g.m=6;push();T(sx,-0.1,sz);RY(a);SCL(1,1,0.72);RZ((R()-0.5)*0.14);g.cyl(0.3,0.44,hh,7,sMix(C('#3f3c38'),C('#57534c'),R()),true,false,0.3);T(0,hh,0);g.cyl(0.08,0.3,0.42,7,C('#46423d'),true,false,0.3);pop();
-    g.m=15;push();T(sx-Math.sin(a)*0.25,0,sz-Math.cos(a)*0.25);RY(a);T(0,0.75+(i%2)*0.2,0);hdBox(g,0.05,0.62,0.02,C('#3ff4ff'),1);push();T(0,0.42,0);RZ(0.75);hdBox(g,0.04,0.26,0.02,C('#3ff4ff'),1);pop();push();T(0,0.22,0);RZ(-0.75);hdBox(g,0.04,0.22,0.02,C('#3ff4ff'),1);pop();pop();
-    g.m=6;push();T(sx,0.05,sz);SCL(1,0.4,1);g.sph(0.5,7,C('#4f6b44'),false,0.3);pop();Z.cols.push({x:sx,z:sz,r:0.38});}
-  g.m=6;for(let i=0;i<16;i++){const a=i/16*6.283+R()*0.2;push();T(x+Math.sin(a)*(r+0.55),0.18,z+Math.cos(a)*(r+0.55));SCL(1,0.7,1);g.sph(0.26+R()*0.12,6,sMix(C('#9a9283'),C('#7d766a'),R()),false,0.3);pop();}
-  g.m=15;push();T(x,0.33,z);g.ring(r+0.02,r+0.2,0,Math.PI*2,40,C('#4dd0e1'));pop();
-  g.m=16;push();T(x+1.2,0,z-r-1.4);hdCyl(g,0.08,0.1,1.7,6,C('#6d4f33'),2);pop();push();T(x+1.2,1.35,z-r-1.4);hdBox(g,1.5,0.6,0.1,C('#a07a4f'),1);pop();
-  Z.cols.push({x:x+1.2,z:z-r-1.4,r:0.3});Z.ponds.push({x,z,r:r*0.95});Z.lights.push({x,y:1.0,z,c:[0.3,0.85,1.0],r:7,bi:0.9});g.m=pm;}
+  for(let i=Z.cols.length-1;i>=0;i--){const c=Z.cols[i];if(Math.hypot(c.x-x,c.z-z)<r+1.2)Z.cols.splice(i,1);}
+  g.m=1;push();T(x,0.02,z);g.ring(r-0.05,r+0.9,0,Math.PI*2,30,C('#3b4a2a'));pop();
+  hdPondWater(g,x,0.04,z,r,{deep:'#01060c',mid:'#03142a',shal:'#08304e',foam:'#5fd8f0',seg:28,k1:0.35,k2:0.8});
+  g.m=4;for(let i=0;i<(LQ_BUILD?8:18);i++){const a=R()*6.283,d=r+0.5+R()*1.4,bx=x+Math.sin(a)*d,bz=z+Math.cos(a)*d;for(let k=0;k<4;k++){const b=a+(k-1.5)*0.5,l=0.5+R()*0.5;
+    g.tri([bx-0.08,0.02,bz],[bx+0.08,0.02,bz],[bx+Math.sin(b)*l*0.6,0.35+l*0.5,bz+Math.cos(b)*l*0.6],sMix(C('#24461f'),C('#4f7a33'),R()),[bx,-3,bz]);}}
+  g.m=15;push();T(x,0.06,z);g.ring(r+0.02,r+0.12,0,Math.PI*2,40,C('#2aa6b8'));pop();
+  Z.ponds.push({x,z,r:r*0.95});Z.lights.push({x,y:1.0,z,c:[0.25,0.75,1.0],r:5,bi:0.55});g.m=pm;}
 {const _fd=hdForestDeco;hdForestDeco=function(g,z){_fd(g,z);try{if(z===ZONES[0])seaWarpPond(g);}catch(e){console.error(e);}};}
-function seaWarpDests(){return[[0,'🏠 หมู่บ้านจันทร์เสี้ยว',0],[1,'🏰 ดันเจี้ยนอัสสุร (Lv.6+)',6],[2,'🌋 ถ้ำลาวาอัคนี (Lv.18+)',18],[SEAZI,'🌊 อ่าวคลื่นคราม (Lv.'+SEA_NEED+'+)',SEA_NEED]];}
+function seaWarpDests(){const a=[[0,'🏠 หมู่บ้านจันทร์เสี้ยว',0],[1,'🏰 ดันเจี้ยนอัสสุร (Lv.6+)',6],[2,'🌋 ถ้ำลาวาอัคนี (Lv.18+)',18]];if(S.seaFound)a.push([SEAZI,'🌊 อ่าวคลื่นคราม (Lv.'+SEA_NEED+'+)',SEA_NEED]);return a;}
 
 // ---------- whirlpool ponds: step in and the vortex pulls you down (village -> sea, sea camp -> village) ----------
 const SPP={x:0,z:4.5,r:2.2};
 const HWP=()=>S.zone===0?{x:SWP.x,z:SWP.z,r:SWP.r,to:SEAZI,need:SEA_NEED}:(Z&&Z.build==='sea')?{x:SPP.x,z:SPP.z,r:SPP.r,to:0,need:0}:null;
-function seaPondFx(){if(!Z||SHMODE)return;const w=HWP();if(!w||Math.abs(w.z-CAM.tz)>60)return;const q=HSEA.seq;seaVortex(w.x,w.z,w.r,q&&q.k==='suck'?Math.min(1,q.t/40):0);}
+function seaPondFx(){if(!Z||SHMODE)return;const w=HWP();if(!w||Math.abs(w.z-CAM.tz)>60)return;const q=HSEA.seq;seaVortex(w.x,w.z,w.r,q&&q.k==='suck'?Math.min(1,q.t/40):0,S.zone===0?0.04:0.3);}
 {const _tw=townDraw;townDraw=function(){_tw();try{seaPondFx();}catch(e){}};}
-function seaSeqTick(){if(!HSEA.vg&&typeof gl!=='undefined'&&gl)HSEA.vg=seaVortexGeo();if(HSEA.wcd>0)HSEA.wcd--;if(!Z||!started)return;const q=HSEA.seq;
+function seaSeqTick(){if(Z&&Z.build==='sea'&&!S.seaFound){S.seaFound=1;try{save();}catch(e){}}if(!HSEA.vg&&typeof gl!=='undefined'&&gl)HSEA.vg=seaVortexGeo();if(HSEA.wcd>0)HSEA.wcd--;if(!Z||!started)return;const q=HSEA.seq;
   if(q){q.t++;P.vx=P.vz=P.vy=0;
     if(q.k==='suck'){const k=Math.min(1,q.t/q.T),e=k*k,ang=q.a0+e*16,rr=(1-e)*q.r0;P.x=q.x+Math.sin(ang)*rr;P.z=q.z+Math.cos(ang)*rr;P.y=-e*2.4;P.yaw=ang*1.6;
       if(q.t%3===0)part(q.x+rand(-1.2,1.2),0.4,q.z+rand(-1.2,1.2),pick(['#e0f7fa','#81d4fa','#ffffff']),2,0.14,30,0.3,0.012);if(q.t%20===0)shake(0.12);
@@ -7575,7 +7574,7 @@ function seaSeqTick(){if(!HSEA.vg&&typeof gl!=='undefined'&&gl)HSEA.vg=seaVortex
   if(HSEA.armed&&d<1.3&&HSEA.wcd<=0){HSEA.wcd=150;if(S.level<w.need){toast('บ่อน้ำวาร์ปนี้ต้องการเลเวล '+w.need+' ขึ้นไป');return;}
     HSEA.seq={k:'suck',t:0,T:96,x:w.x,z:w.z,to:w.to,a0:Math.atan2(P.x-w.x,P.z-w.z),r0:Math.max(0.4,d)};try{SFX.dash();}catch(e){}}}
 {const _up=update;update=function(){_up();try{seaSeqTick();}catch(e){}};}
-{const _lv=labelVis;labelVis=function(ds){_lv(ds);const w=HWP();if(!w)return;const p=proj(w.x,2.3,w.z);if(p&&p[2]<40)otext(S.zone===0?'🌀 บ่อน้ำวาร์ป → '+SEAZ.name+' (Lv.'+SEA_NEED+'+)':'🌀 บ่อน้ำวาร์ป → หมู่บ้านจันทร์เสี้ยว',p[0],p[1],13*ds(p[2]),S.level>=w.need?'#b2ebf2':'#ff8a80');};}
+{const _lv=labelVis;labelVis=function(ds){_lv(ds);const w=HWP();if(!w)return;const p=proj(w.x,2.3,w.z);if(p&&p[2]<40&&(S.zone!==0||Math.hypot(P.x-w.x,P.z-w.z)<7))otext(S.zone===0?'🌀 บ่อน้ำวาร์ป → '+SEAZ.name+' (Lv.'+SEA_NEED+'+)':'🌀 บ่อน้ำวาร์ป → หมู่บ้านจันทร์เสี้ยว',p[0],p[1],13*ds(p[2]),S.level>=w.need?'#b2ebf2':'#ff8a80');};}
 // ---------- temple set pieces: guardian statues, blue-flame braziers, sea stacks, giant bones ----------
 function seaStatues(g,LQ){seaStatue(g,-9.6,370,Math.PI*0.88,9,LQ);seaStatue(g,9.6,370,-Math.PI*0.88,9,LQ);seaStatue(g,-6.4,298.5,0.25,5.2,LQ);seaStatue(g,6.4,298.5,-0.25,5.2,LQ);
   Z.cols.push({x:-6.4,z:298.5,r:1.3},{x:6.4,z:298.5,r:1.3});HSEA.blue=[];
@@ -7834,13 +7833,13 @@ function seaVortexGeo(){return mkGeo(g=>{const NA=56,NR=18,DK=C('#021624'),MD=C(
   const cf=(r,a)=>{const sp=0.5+0.5*Math.sin(a*4-Math.log(Math.max(r,0.04))*6.5),f=Math.pow(sp,5)*Math.min(1,r*1.6)*(0.55+0.45*r);let c=sMix(DK,MD,Math.min(1,r*1.1));c=sMix(c,FO,f*0.85);return sMix(c,CE,Math.pow(Math.max(0,1-r/0.38),1.5));};
   for(let j=0;j<NR;j++){const r0=1-j/NR,r1=1-(j+1)/NR;for(let i=0;i<NA;i++){const a0=i/NA*6.2832,a1=(i+1)/NA*6.2832,P=(r,a)=>[Math.sin(a)*r,0,Math.cos(a)*r];
     g.triN(P(r0,a0),P(r0,a1),P(r1,a1),N,N,N,cf(r0,a0),cf(r0,a1),cf(r1,a1));if(r1>0)g.triN(P(r0,a0),P(r1,a1),P(r1,a0),N,N,N,cf(r0,a0),cf(r1,a1),cf(r1,a0));}}});}
-function seaVortex(x,z,r,boost){const t=frame/60,sp=1.5+boost*6;if(HSEA.vg){
+function seaVortex(x,z,r,boost,wy){const dy=(wy===undefined?0.3:wy)-0.3;push();T(0,dy,0);const t=frame/60,sp=1.5+boost*6;if(HSEA.vg){
   push();T(x,0.312,z);RY(t*sp);SCL(r*1.02,1,r*1.02);draw(HSEA.vg,W1,0.95,0.32+0.3*boost,0);pop();
   push();T(x,0.318,z);RY(t*sp*1.7+1.3);SCL(r*0.6,1,r*0.6);draw(HSEA.vg,W1,0.4,0.5,0);pop();}
   {const pu=0.5+0.5*Math.sin(t*2.2);push();T(x,0.33,z);SCL(r+0.15,0.01,r+0.15);draw(GEO.sphL,C('#3ff4ff'),0.1+0.1*pu,1,0);pop();}
   if(frame%4===0)part(x+rand(-r,r)*0.6,0.4,z+rand(-r,r)*0.6,pick(['#3ff4ff','#7c4dff','#80deea']),1,0.01,90,0.22,-0.0025);
   if(boost>0)for(let k=0;k<12;k++){const ang=t*9+k*0.524,h=boost*(0.5+0.3*Math.sin(t*20+k));push();T(x+Math.sin(ang)*r*0.8,0.32+h*0.5,z+Math.cos(ang)*r*0.8);SCL(0.12,h,0.12);draw(GEO.sphL,C('#e0f7fa'),0.5,0.9,0);pop();}
-  if(frame%(boost>0?1:5)===0)part(x+rand(-r,r)*0.8,0.35,z+rand(-r,r)*0.8,'#b2ebf2',1,0.01+boost*0.05,60,0.14,-0.002);}
+  if(frame%(boost>0?1:5)===0)part(x+rand(-r,r)*0.8,0.35,z+rand(-r,r)*0.8,'#b2ebf2',1,0.01+boost*0.05,60,0.14,-0.002);pop();}
 // ---------- live extras: torch flames, surf around the stacks ----------
 function seaAtmosHQ(){if(!Z||Z.build!=='sea'||SHMODE)return;const tz=CAM.tz;
   if(HSEA.fire)for(const b of HSEA.fire){if(Math.abs(b.z-tz)>75)continue;const f=1+0.18*Math.sin(frame*0.41+b.z)+0.1*Math.sin(frame*1.13+b.x);
