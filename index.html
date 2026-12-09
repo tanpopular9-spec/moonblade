@@ -2107,7 +2107,7 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
   case 'upw':{const c=upCost(S.w[v].lv);if(S.gold>=c&&S.w[v].lv<10){S.gold-=c;S.w[v].lv++;SFX.lvl();}break;}
   case 'buyp':{const n=+v,c=n===5?140:30;if(S.gold>=c){S.gold-=c;S.potions+=n;SFX.coin();}break;}
   case 'buya':{const A=ARROWS[v],c=A.price*10;if(S.gold>=c){S.gold-=c;S.arrows[v]+=10;SFX.coin();}break;}
-  case 'hudEd':toggleMenu(false);hudEdOpen();return;case 'style':S.style=S.style==='cute'?'real':'cute';rebuildEnv();break;case 'logout':toggleMenu(false);accLogout();return;case 'donate':townDonate(+v);break;case 'brjoin':brJoin();break;case 'admpin':case 'admr':case 'admf':case 'ban':case 'unban':admAct(a,v);return;case 'soulnm':{const n=prompt('ตั้งชื่อดาบของคุณ',soul().nm);if(n&&cleanTxt(n).trim()){soul().nm=cleanTxt(n).trim().slice(0,14);save();}}break;case 'music':S.music=S.music===0?1:0;if(S.music===0)musStop();save();break;case 'kay':S.kay=S.kay===0?1:0;if(S.kay&&!KAY.ok)kayLoad();else rebuildEnv();break;case 'sela':S.arrowSel=v;break;case 'sound':S.sound=S.sound?0:1;break;
+  case 'hudEd':toggleMenu(false);hudEdOpen();return;case 'style':S.style=S.style==='cute'?'real':'cute';rebuildEnv();break;case 'logout':toggleMenu(false);accLogout();return;case 'donate':townDonate(+v);break;case 'brjoin':brJoin();break;case 'admpin':case 'admr':case 'admf':case 'admlib':case 'ban':case 'unban':admAct(a,v);return;case 'soulnm':{const n=prompt('ตั้งชื่อดาบของคุณ',soul().nm);if(n&&cleanTxt(n).trim()){soul().nm=cleanTxt(n).trim().slice(0,14);save();}}break;case 'music':S.music=S.music===0?1:0;if(S.music===0)musStop();save();break;case 'kay':S.kay=S.kay===0?1:0;if(S.kay&&!KAY.ok)kayLoad();else rebuildEnv();break;case 'sela':S.arrowSel=v;break;case 'sound':S.sound=S.sound?0:1;break;
   case 'reset':if(!resetArm){resetArm=true;break;}try{localStorage.removeItem(SAVE_KEY);}catch(_){}location.reload();return;}
   save();renderMenu();updHUD();});
 
@@ -3481,7 +3481,7 @@ function bufRender(){let el=$('bufRow');if(!el){const pb=document.querySelector(
 function townTick(){if(frame%60===0){const now=Date.now();let ch=0;for(const k in S.buf)if(!(S.buf[k]>now)){delete S.buf[k];ch=1;if(BUFS[k])toast(`หมดฤทธิ์ ${BUFS[k].i} ${BUFS[k].n}`);}
     if(ch){recalcKeep();save();}if(bufOn('regen')&&P.dead<=0&&P.hp<DS.maxHp)P.hp=Math.min(DS.maxHp,P.hp+DS.maxHp*0.01*(P.pvpCT>0?0.15:1));bufRender();}
   if(SHOP.k&&frame%20===0&&SHOP.npc&&(Math.hypot(P.x-SHOP.npc.x,P.z-SHOP.npc.z)>6||P.dead>0))shopClose();}
-const _gt5=gearTick;gearTick=function(){_gt5();townTick();try{wTownTick();}catch(e){}};
+const _gt5=gearTick;gearTick=function(){_gt5();townTick();};
 
 // ---------- shop panel ----------
 const SHOP={k:null,npc:null,res:null};
@@ -5223,7 +5223,7 @@ function admCard(){if(!isAdminName())return '<div class="card">ไม่มี�
   const fb=(k,t)=>`<button class="btn sm ${ADM.f===k?'gold':'alt'}" data-a="admf:${k}">${t}</button>`;
   return `<div class="card"><div class="row"><div class="grow"><div class="t">🛡️ ระบบแอดมิน · ผู้เล่นทั้งหมด ${L.length} คน</div>
     <div class="d">🟢 ออนไลน์ ${nOn} · ⛔ ถูกแบน ${nBan} · ⚠️ น่าสงสัย ${nSus} · อัปเดต ${ADM.at?new Date(ADM.at).toLocaleTimeString('th-TH'):'...'}</div></div>
-    <button class="btn sm" data-a="admr">🔄 รีเฟรช</button></div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${fb('all','ทั้งหมด')}${fb('on','🟢 ออนไลน์')}${fb('sus','⚠️ น่าสงสัย')}${fb('ban','⛔ ถูกแบน')}</div></div>
+    <button class="btn sm" data-a="admr">🔄 รีเฟรช</button>${WR.fallen?'<button class="btn sm gold" data-a="admlib">🏳️ ยึดหมู่บ้านคืน</button>':''}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${fb('all','ทั้งหมด')}${fb('on','🟢 ออนไลน์')}${fb('sus','⚠️ น่าสงสัย')}${fb('ban','⛔ ถูกแบน')}</div></div>
    ${Ls.length?Ls.map(x=>{const me=ADMINS.includes(String(x.n).toLowerCase());return `<div class="card" style="padding:8px 12px;${x.ban?'border-color:#ff5252':x.sus.length?'border-color:#ffb300':''}"><div class="row" style="flex-wrap:wrap;gap:6px">
      <div class="grow"><div class="t">${x.on?'🟢':'⚪'} ${hesc(x.n)} <span style="color:#ffd54f">Lv.${x.lv|0}</span>${me?' 👑':''}</div>
      <div class="d">${x.hb?agoTxt(x.hb):'ยังไม่เคยออนไลน์'}${x.on&&ZONES[x.z]?' · '+ZONES[x.z].name:''}${x.br?' · กำลังเล่นศึกจันทรา':''} · 💰${(x.g|0).toLocaleString()} · อาวุธ +${x.wl|0} · เข้าเกม ${x.ln|0} ครั้ง · ID ${x.k}</div>
@@ -5240,6 +5240,7 @@ function admAct(a,v){if(a==='admpin'){if(!isAdminName())return;const el=$('admPi
     admPin(pin).then(ok=>{if(ok){ADM_OK=true;try{sessionStorage.setItem('mb_admok',ADM_H);}catch(e){}toast('🛡️ เปิดระบบแอดมินแล้ว');ADM.at=0;renderMenu();}else{toast('❌ รหัสแอดมินไม่ถูกต้อง');if(el)el.value='';}});return;}
   if(!isAdmin())return;const fail=e=>{toast('ไม่สำเร็จ: '+(e&&e.message||e));admLoad();};
   if(a==='admr'){admLoad();return;}if(a==='admf'){ADM.f=v;renderMenu();return;}
+  if(a==='admlib'){if(!WR.fallen){toast('หมู่บ้านไม่ได้ถูกยึดอยู่');return;}for(const m of mons)if(m.ev==='occ'&&!m.dead){m.occGone=1;m.dead=true;m.hp=0;}townLiberate();toast('🏳️ สั่งยึดหมู่บ้านคืนแล้ว');setTimeout(renderMenuSafe,1500);return;}
   if(a==='ban'){const[k,ms]=v.split('|');const e=ADM.ro[k]||{};const why=prompt('เหตุผลที่แบน "'+cleanTxt(e.n||k)+'" (เว้นว่างได้)','');if(why===null)return;
     banSet(k,e.n||k,+ms,why).then(()=>{toast('⛔ แบนแล้ว');admLoad();}).catch(fail);return;}
   if(a==='unban'){banSet(v,'',null).then(()=>{toast('✅ ปลดแบนแล้ว');admLoad();}).catch(fail);return;}
