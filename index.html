@@ -396,6 +396,7 @@ body.hudEdit #party::before,body.hudEdit #qtrack::before,body.hudEdit #chat::bef
       <button class="tab" data-a="tab:arrow">🏹 ธนู & ร้านค้า</button>
       <button class="tab" data-a="tab:world">🌕 โลก</button>
       <button class="tab hidden" id="admTab" data-a="tab:admin">🛡️ แอดมิน</button>
+      <button class="tab" data-a="tab:set">⚙️ ตั้งค่า</button>
       <button class="tab" data-a="tab:help">❓ วิธีเล่น</button>
       <span class="sp"></span>
       <span class="gold" id="mGold"></span>
@@ -406,7 +407,7 @@ body.hudEdit #party::before,body.hudEdit #qtrack::before,body.hudEdit #chat::bef
 </div>
 
 <script>
-const BUILD='v18';
+const BUILD='v31';
 (function(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&sessionStorage.getItem('mbUpd')!==m[1]){sessionStorage.setItem('mbUpd',m[1]);location.replace(location.pathname+'?v='+m[1]);}}).catch(()=>{});}catch(e){}})();
 </script>
@@ -2008,10 +2009,11 @@ function drawOverlay(){
     otext(`${m.el?'⭐ ':''}Lv.${m.lv} ${m.d.name}`,p[0],p[1]-8*s,11*s,m.el?'#ffd54f':m.lv>S.level+3?'#ff8a80':'#eeeeee',m.el?700:400);
     const w=44*s;oc.fillStyle='rgba(0,0,0,.65)';oc.fillRect(p[0]-w/2-1,p[1]-3*s,w+2,6*s);oc.fillStyle=m.burn?'#ff7a2f':m.poison?'#8dff5a':'#e53935';oc.fillRect(p[0]-w/2,p[1]-2*s,w*m.hp/m.max,4*s);
     if(m.slow>0){oc.fillStyle='#7fd8ff';oc.fillRect(p[0]-w/2,p[1]+3*s,w,2);}if(m.stun>0)otext('⚡',p[0],p[1]-22*s,14*s,'#ffe95a');}
-  labelVis(ds);
+  if(typeof UIL!=='undefined')UIL.buf=[];labelVis(ds);
   if(P.dead<=0){const p=proj(P.x,P.y+2.15,P.z);if(p)otext(S.story&&S.story.done?'คุณ ✦ ผู้ไม่ทอดทิ้ง':S.cleared?'คุณ ✦ ผู้พิชิตอัสสุร':'คุณ',p[0],p[1],12,'#ffd54f');}
   drawTownOverlay(ds);
   {const pt=Z.portal;const p=proj(0,5.8,pt.z);if(p&&p[2]<60)otext(pt.label,p[0],p[1],14*ds(p[2]),S.level>=pt.need?'#ffffff':'#ff8a80');}
+  if(typeof uilFlush==='function')uilFlush();
   for(const f of fx){if(f.k!=='txt')continue;const p=proj(f.x,f.y,f.z);if(!p)continue;oc.globalAlpha=Math.min(1,f.t/f.mt*2);otext(f.s,p[0],p[1],(f.big?22:15)*ds(p[2]),f.col,800);oc.globalAlpha=1;}
   const W=SW,H=SH;
   if(P.hp<DS.maxHp*0.25&&P.dead<=0){const g=oc.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);g.addColorStop(0,'rgba(255,0,0,0)');g.addColorStop(1,`rgba(255,0,0,${0.3+0.15*Math.sin(frame*0.15)})`);oc.fillStyle=g;oc.fillRect(0,0,W,H);}
@@ -2020,7 +2022,7 @@ function drawOverlay(){
     if(f.k==='cut'){const a=f.t/f.mt,slide=Math.min(1,(f.mt-f.t)/8);oc.save();oc.globalAlpha=Math.min(1,a*3);oc.fillStyle='rgba(0,0,0,.55)';oc.fillRect(0,H*0.38,W,H*0.16);oc.fillStyle=f.col;oc.fillRect(0,H*0.38,W*slide,3);oc.fillRect(W*(1-slide),H*0.54-3,W,3);
       otext('อันติเมท',W/2-(1-slide)*200,H*0.43,16,'#ffffff',600);otext(f.s,W/2+(1-slide)*200,H*0.51,Math.min(46,W/12),f.col,800);oc.restore();}}
   if(flashA>0.02){oc.fillStyle=`rgba(255,255,255,${flashA})`;oc.fillRect(0,0,W,H);}
-  if(P.dead>0){oc.fillStyle=`rgba(0,0,0,${Math.min(0.6,(150-P.dead)/60)})`;oc.fillRect(0,0,W,H);}}
+  if(P.dead>0){oc.fillStyle=`rgba(0,0,0,${Math.min(0.6,(150-P.dead)/60)})`;oc.fillRect(0,0,W,H);}if(typeof UIL!=='undefined')UIL.buf=[];}
 
 // ================= HUD =================
 function buildMini(){const mi=$('mini');mi.innerHTML='';Z.regions.forEach(r=>{if(r.boss){const u=document.createElement('u');u.textContent='💀';u.style.left=((r.a+r.b)/2/Z.L*100)+'%';mi.appendChild(u);}});
@@ -2091,7 +2093,7 @@ function renderMenu(){
       <tr><td>เมือง & เควส</td><td>แต่ละแผนที่มีเมือง (เขตปลอดภัย ฟื้นเลือดเร็ว) · เดินเข้าใกล้ NPC แล้วกดปุ่ม 💬 (หรือ F) เพื่อคุย · ❗ = มีเควสหลักให้รับ · ❓ = ส่งเควสได้ · กระดานเควสในกิลด์รับได้ทีละ 3 เควส ทำซ้ำได้ · ลูกศรสีทองที่เท้าชี้ทางไปเป้าหมาย</td></tr>
       <tr><td>ผู้เล่นอื่น</td><td>นักผจญภัยชื่อสีฟ้าเป็นบอทจำลอง ช่วยตีมอนได้ แต่ EXP ได้เฉพาะมอนที่คุณตีโดน</td></tr>
       <tr><td>ตาย</td><td>เกิดใหม่ที่จุดเริ่มต้นของแผนที่ เสียทอง 10% · เซฟอัตโนมัติในเบราว์เซอร์นี้</td></tr></table></div>
-    <div class="card"><div class="row"><div class="grow"><div class="t">⚙️ ตั้งค่า</div></div><span class="d">กราฟิก:</span>${['high','med','low'].map(k=>`<button class="btn sm ${S.gfx===k?'gold':'alt'}" data-a="gfx:${k}">${GFX[k].name}</button>`).join('')}<button class="btn sm gold" data-a="style">${S.style==='cute'?'🎨 สไตล์ภาพ: น่ารัก':'🎨 สไตล์ภาพ: สมจริงอนิเมะ'}</button><button class="btn sm" data-a="kay">${S.kay===0?'🧍 ตัวละคร 3D: ปิด':'🧍 ตัวละคร 3D: เปิด'}</button><button class="btn sm" onclick="dlOpen()">📦 จัดการดาวน์โหลด</button><button class="btn sm" data-a="logout">🚪 ออกจากระบบ</button><button class="btn sm" data-a="music">${S.music===0?'🎵 เพลงประกอบ: ปิด':'🎵 เพลงประกอบ: เปิด'}</button><button class="btn sm gold" data-a="hudEd">🛠️ จัดวางปุ่ม/หน้าจอ</button><button class="btn sm" data-a="sound">${S.sound?'🔊 เสียง: เปิด':'🔇 เสียง: ปิด'}</button><span class="d" style="flex-basis:100%;font-size:11px">โมเดล 3D: KayKit โดย Kay Lousberg (CC0)${window.KAY&&!KAY.ok&&KAY.err?' · โหลดไม่สำเร็จ: '+KAY.err:''}</span><button class="btn sm alt" data-a="reset">${resetArm?'⚠ กดอีกครั้งเพื่อยืนยันล้างเซฟ':'🗑 ล้างเซฟ'}</button></div></div>`;}
+    <div class="card"><div class="d">⚙️ ตั้งค่าเกมและหน้าจอ ย้ายไปอยู่ที่แท็บ <b>⚙️ ตั้งค่า</b> แล้ว</div></div>`;}
   $('menuBody').innerHTML=h;}
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,v]=b.dataset.a.split(':');if(a!=='reset')resetArm=false;
   switch(a){
@@ -7888,6 +7890,108 @@ function bossKraken(m,d,nx,nz,agg,sp,R,face){const P=TGT;m.vx=m.vz=0;m.yaw=Math.
 {const _dp=drawProj;drawProj=function(p){if(p.kind==='ink'){push();T(p.x,p.y,p.z);RY(frame*0.1);SCL(0.75,0.68,0.75);draw(GEO.sphL,C('#1a0b2e'),1,0.12,0);pop();
   if(!SHMODE){push();T(p.x,p.y,p.z);SCL(1.0);draw(GEO.sphL,C('#7c4dff'),0.25,1,0);pop();if(frame%2===0)part(p.x,p.y,p.z,'#4a148c',1,0.02,18,0.35,0.004);}return;}if(p.kind==='slam')return;_dp(p);};}
 {const _up=update;update=function(){_up();try{if(Z&&Z.build==='sea')seaEruptTick();else if(HSEA.ten)HSEA.ten.length=0;}catch(e){}};}
+
+// ================= v31 UI pass: a clean HUD grid for landscape phones (nothing stacked on anything else) + decluttered world labels =================
+// Screen zones: top-left player card + 2 quests · top-centre zone, weather, boss bar, alerts (stacked) · top-right party/menu, shortcuts (drops down) and event chip ·
+// bottom-left joystick · bottom-centre chat · bottom-right combat buttons with the potion beside them. A player's own layout from the HUD editor still wins (inline styles).
+{const st=document.createElement('style');st.id='uiv31';st.textContent=`
+html body #swBadge{font-size:10px!important;max-width:240px;opacity:.9}
+html body #qtrack{top:calc(122px + env(safe-area-inset-top))!important;width:min(30vw,228px)!important;font-size:10.5px!important;margin-top:0!important}
+html body #qtrack .q{padding:3px 7px!important;margin-bottom:3px!important;line-height:1.25!important}
+html body #qtrack .q:nth-child(n+3){display:none!important}
+html body #qtrack .q small{font-size:9.5px!important;opacity:.85}
+html body #wxChip{top:calc(47px + env(safe-area-inset-top))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;align-items:center!important;
+  font-size:9.5px!important;min-width:0!important;min-height:0!important;background:none!important;max-width:40vw!important;white-space:nowrap;opacity:.85}
+html body #wxChip span{text-align:center!important;white-space:nowrap!important}
+html body #bossBar{top:calc(62px + env(safe-area-inset-top))!important;width:min(40vw,330px)!important}
+html body #bossBar .nm{font-size:12px!important;line-height:1.1}
+html body #bossBar .bar{height:9px!important}
+html body #banner{top:calc(96px + env(safe-area-inset-top))!important;font-size:clamp(16px,3.2vw,26px)!important;left:20vw!important;right:20vw!important}
+html body #areaTag{top:calc(134px + env(safe-area-inset-top))!important;font-size:clamp(12px,2.4vw,16px)!important;left:22vw!important;right:22vw!important}
+html body #bigAl{top:calc(96px + env(safe-area-inset-top))!important;max-width:min(56vw,460px)!important;padding:3px 12px!important}
+html body #bigAl .at{font-size:15px!important}html body #bigAl .ad{font-size:11px!important}html body #bigAl .ai{font-size:14px!important}
+html body #brBtn{top:calc(62px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important;font-size:11px!important;padding:4px 10px!important;border-radius:11px!important}
+html body #dock{z-index:72}
+html body #dock.col{top:calc(8px + env(safe-area-inset-top));right:calc(118px + env(safe-area-inset-right));flex-direction:row}
+html body #dock.col #dkTog{width:44px;height:44px}
+html body #dock:not(.col){top:calc(62px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));flex-direction:row;flex-wrap:wrap;justify-content:flex-end;width:236px;gap:5px;
+  background:rgba(12,14,36,.82);padding:7px;border-radius:14px;box-shadow:0 6px 18px #000a}
+html body #dock:not(.col) #dkTog{order:99!important}
+html body #chat{left:33vw!important;transform:none!important;width:min(29vw,236px)!important;font-size:10.5px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}
+html body #chat div:nth-last-child(n+4){display:none}
+html body #rb #bPot{right:272px!important;bottom:12px!important;width:52px!important;height:52px!important}
+html body #rb #bPot #potN{right:auto!important;left:50%!important;top:-12px!important;transform:translateX(-50%)!important;font-size:15px!important}
+@media (orientation:portrait){html body #chat{left:10px!important;width:68vw!important}html body #qtrack{width:62vw!important}html body #dock.col{right:calc(118px + env(safe-area-inset-right))}}
+`;document.head.appendChild(st);}
+// ---- world labels: draw the nearest first, never on top of each other or of the HUD, and drop the tiny far-away ones (damage numbers are not touched) ----
+const UIL={buf:null,hud:[],t:0,placed:[],ot:otext};
+function uilFlush(){const B=UIL.buf;UIL.buf=null;if(!B||!B.length)return;B.sort((a,b)=>b[3]-a[3]);
+  for(const L of B){const[s,x,y,size,col,w]=L;if(size<8)continue;oc.font=`${w||600} ${size}px Kanit, sans-serif`;const tw=oc.measureText(s).width,r=[x-tw/2-3,y-size,x+tw/2+3,y+size*0.3];let hit=false;
+    for(const q of UIL.placed)if(r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]){hit=true;break;}
+    if(!hit)for(const q of UIL.hud)if(r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]){hit=true;break;}
+    if(hit)continue;UIL.placed.push(r);UIL.ot(s,x,y,size,col,w);}}
+otext=function(s,x,y,size,col,w){if(UIL.buf){UIL.buf.push([s,x,y,size,col,w]);return;}return UIL.ot(s,x,y,size,col,w);};
+{const _d=drawOverlay;drawOverlay=function(){
+  if(--UIL.t<=0){UIL.t=20;UIL.hud=[];for(const id of['hud','qtrack','zoneBox','netBtn','menuBtn','dock','brBtn','bossBar','bigAl','chat','wxChip','bTalk','party']){const e=document.getElementById(id);if(!e)continue;
+    const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.1)continue;const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)UIL.hud.push([r.left,r.top,r.right,r.bottom]);}}
+  UIL.placed=[];UIL.buf=null;try{_d();}finally{uilFlush();}};}
+
+// ---- v31b: one settings tab for the whole screen; the top centre keeps only the zone name, alerts go to the chat log ----
+const UI_DEF={nt:'chat',wx:0,wb:1,ev:1,q:2,ch:3,lb:1,dk:1,boss:'left'};
+function UIO(){if(!S.ui||typeof S.ui!=='object')S.ui={};for(const k in UI_DEF)if(S.ui[k]===undefined)S.ui[k]=UI_DEF[k];return S.ui;}
+function uiApply(){const u=UIO(),b=document.body.classList;
+  b.toggle('uiNoWx',!u.wx);b.toggle('uiNoWb',!u.wb);b.toggle('uiNoEv',!u.ev);for(const n of[0,1,2])b.toggle('uiQ'+n,u.q===n);for(const n of[0,3,5])b.toggle('uiCh'+n,u.ch===n);
+  b.toggle('uiNtCenter',u.nt==='center');b.toggle('uiBossTop',u.boss==='top');
+  if(S.hud&&(S.hud.dc?1:0)!==(u.dk?1:0)){S.hud.dc=u.dk?1:0;try{hudApply();}catch(e){}}}
+setInterval(()=>{try{if(window.S&&S.hud)uiApply();}catch(e){}},1500);
+// alerts -> one coloured line in the chat (no repeats within 6 s)
+const UIN={last:{},};
+function uiNote(txt,col){const u=UIO();if(u.nt!=='chat')return false;txt=String(txt||'').trim();if(!txt)return true;const now=Date.now();if(UIN.last[txt]&&now-UIN.last[txt]<6000)return true;UIN.last[txt]=now;
+  const c=$('chat');if(!c)return true;const d=document.createElement('div');d.className='uiN';const sp=document.createElement('span');sp.style.color=col||'#ffe082';sp.textContent='📢 '+txt;d.appendChild(sp);c.appendChild(d);
+  while(c.children.length>8)c.removeChild(c.firstChild);setTimeout(()=>{d.style.transition='opacity .8s';d.style.opacity=0;setTimeout(()=>d.remove(),900);},9000);return true;}
+{const _b=banner;banner=function(s,col){if(UIO().nt==='off')return;if(uiNote(s,col))return;return _b(s,col);};}
+{const _t=toast;toast=function(s){if(UIO().nt==='off')return;if(uiNote(s,'#e0f2f1'))return;return _t(s);};}
+{const _a=bigAlert;bigAlert=function(icon,title,desc,col,ms){const u=UIO();if(u.nt==='center')return _a(icon,title,desc,col,ms);if(u.nt==='off')return;uiNote((icon?icon+' ':'')+title+(desc?' — '+desc:''),col||'#ffcc80');};}
+{const st=document.createElement('style');st.textContent=`
+body:not(.uiNtCenter) #banner,body:not(.uiNtCenter) #toast,body:not(.uiNtCenter) #areaTag,body:not(.uiNtCenter) #bigAl,body:not(.uiNtCenter) #edgeAl{display:none!important}
+body.uiNtCenter #toast{top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom))!important}
+body.uiNoWx #wxChip{display:none!important}body.uiNoWb #swBadge{display:none!important}body.uiNoEv #brBtn{display:none!important}
+body.uiQ0 #qtrack{display:none!important}body.uiQ1 #qtrack .q:nth-child(n+2){display:none!important}
+body.uiCh0 #chat{display:none!important}body.uiCh5 #chat div:nth-last-child(n+4){display:block}body.uiCh5 #chat div:nth-last-child(n+6){display:none}
+#chat div.uiN{background:rgba(40,20,0,.55)!important}
+html body #dkHud{display:none!important}
+body:not(.uiBossTop) #bossBar{left:calc(10px + env(safe-area-inset-left))!important;transform:none!important;top:calc(122px + env(safe-area-inset-top))!important;width:min(30vw,228px)!important;text-align:left!important}
+body:not(.uiBossTop) #bossBar:not(.hidden)~#qtrack{display:none!important}
+#setP .opt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #ffffff14}#setP .opt .l{flex:1 1 150px;min-width:130px}
+#setP .opt .btn{padding:4px 10px;font-size:12px}
+`;document.head.appendChild(st);}
+// bossBar must come before qtrack in the DOM for the sibling rule above
+{const bb=$('bossBar'),qt=$('qtrack');if(bb&&qt&&bb.compareDocumentPosition(qt)&Node.DOCUMENT_POSITION_PRECEDING)qt.parentNode.insertBefore(bb,qt);}
+// label density from the settings
+{const _f=uilFlush;uilFlush=function(){const lb=UIO().lb;if(lb===0&&UIL.buf){UIL.buf=UIL.buf.filter(L=>L[3]>=11.5).sort((a,b)=>b[3]-a[3]).slice(0,4);}else if(lb===2&&UIL.buf){for(const L of UIL.buf)if(L[3]<8&&L[3]>=6)L[3]=8;}return _f();};}
+function uiSetTab(){const u=UIO(),seg=(k,opts)=>opts.map(([v,t])=>`<button class="btn sm ${u[k]===v?'gold':'alt'}" data-a="uiset:${k},${v}">${t}</button>`).join('');
+  const row=(l,k,opts)=>`<div class="opt"><span class="l">${l}</span>${seg(k,opts)}</div>`;
+  return `<div id="setP">`+GENERAL_CARD_F()+`
+  <div class="card"><div class="t">🖥️ หน้าจอ</div>
+  ${row('📢 แจ้งเตือน','nt',[['chat','ขึ้นในแชท'],['center','กลางจอ (แบบเดิม)'],['off','ปิด']])}
+  ${row('💬 แชทบนจอ','ch',[[0,'ซ่อน'],[3,'3 บรรทัด'],[5,'5 บรรทัด']])}
+  ${row('📜 เควสบนจอ','q',[[0,'ซ่อน'],[1,'1 อัน'],[2,'2 อัน']])}
+  ${row('🏷️ ป้ายชื่อในฉาก','lb',[[0,'น้อย'],[1,'ปกติ'],[2,'มาก']])}
+  ${row('👹 หลอดเลือดบอส','boss',[['left','ซ้าย ใต้หลอดเลือด'],['top','บนกลางจอ']])}
+  ${row('🧰 ปุ่มลัด','dk',[[1,'ย่อเป็นปุ่มเดียว'],[0,'กางไว้']])}
+  ${row('☀️ สภาพอากาศ/ฤดู','wx',[[1,'แสดง'],[0,'ซ่อน']])}
+  ${row('🗡️ ชื่ออาวุธใต้หลอดเลือด','wb',[[1,'แสดง'],[0,'ซ่อน']])}
+  ${row('🌕 ปุ่มศึกจันทรา','ev',[[1,'แสดง'],[0,'ซ่อน']])}
+  <div class="opt"><span class="l">🛠️ ย้าย/ย่อขยายปุ่มเอง</span><button class="btn sm gold" data-a="hudEd">เปิดโหมดจัดวาง</button><button class="btn sm alt" data-a="uiset:reset,1">↺ คืนค่าหน้าจอเริ่มต้น</button></div></div></div>`;}
+
+{const _rm=renderMenu;renderMenu=function(){_rm();if(menuTab==='set'){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.a==='tab:set'));$('menuBody').innerHTML=uiSetTab();}};}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':');if(a!=='uiset')return;const[k,val]=v.split(',');const u=UIO();
+  if(k==='reset'){S.ui={};UIO();}else u[k]=isNaN(+val)?val:+val;uiApply();try{save();}catch(_){}setTimeout(()=>{if(menuTab==='set')renderMenu();},0);},true);
+
+function GENERAL_CARD_F(){return `<div class="card"><div class="row"><div class="grow"><div class="t">🎮 ทั่วไป</div></div><span class="d">กราฟิก:</span>${['high','med','low'].map(k=>`<button class="btn sm ${S.gfx===k?'gold':'alt'}" data-a="gfx:${k}">${GFX[k].name}</button>`).join('')}<button class="btn sm gold" data-a="style">${S.style==='cute'?'🎨 สไตล์ภาพ: น่ารัก':'🎨 สไตล์ภาพ: สมจริงอนิเมะ'}</button><button class="btn sm" data-a="kay">${S.kay===0?'🧍 ตัวละคร 3D: ปิด':'🧍 ตัวละคร 3D: เปิด'}</button><button class="btn sm" onclick="dlOpen()">📦 จัดการดาวน์โหลด</button><button class="btn sm" data-a="logout">🚪 ออกจากระบบ</button><button class="btn sm" data-a="music">${S.music===0?'🎵 เพลงประกอบ: ปิด':'🎵 เพลงประกอบ: เปิด'}</button><button class="btn sm" data-a="sound">${S.sound?'🔊 เสียง: เปิด':'🔇 เสียง: ปิด'}</button><span class="d" style="flex-basis:100%;font-size:11px">โมเดล 3D: KayKit โดย Kay Lousberg (CC0)${window.KAY&&!KAY.ok&&KAY.err?' · โหลดไม่สำเร็จ: '+KAY.err:''}</span><button class="btn sm alt" data-a="reset">${resetArm?'⚠ กดอีกครั้งเพื่อยืนยันล้างเซฟ':'🗑 ล้างเซฟ'}</button></div></div>`;}
+
+{const _ha=hudApply;hudApply=function(){_ha();const tg=$('dkTog');if(tg)tg.textContent=S.hud&&S.hud.dc?'🧰':'✕';};}
+{const st=document.createElement('style');st.textContent=`#menu:not(.hidden)~#dock,#menu:not(.hidden)~#brBtn{display:none!important}`;document.head.appendChild(st);}
 
 // title background flyover
 if(glOK){Z=ZONES[0];buildForest(Z);initNPCs(Z);try{kayLoad();}catch(e){console.warn(e);}CAM.tz=40;CAM.ty=2;}
