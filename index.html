@@ -893,12 +893,12 @@ const ZONES=[
   {name:'🌲 ป่าเงาจันทร์',theme:'forest',L:385,hw:z=>z<36?33.4:(z>292&&z<362?38:32),zMin:-29.2,spawnZ:12,backZ:358,
    town:{name:'หมู่บ้านจันทร์เสี้ยว',z1:34},board:{x:8.2,z:27.2},
    regions:[{a:38,b:115,t:['slime'],lv:[1,2],max:7,nm:'ทุ่งสไลม์'},{a:115,b:195,t:['slime','mushroom'],lv:[3,4],max:8,nm:'ป่าเห็ดพิษ'},
-            {a:195,b:285,t:['wolf','mushroom'],lv:[5,7],max:8,nm:'พงไพรหมาป่าเงา'},{a:300,b:352,t:['treant'],lv:[9,9],max:1,boss:true,nm:'ลานพฤกษาโบราณ'}],
+            {a:195,b:285,t:['wolf','mushroom'],lv:[5,7],max:8,nm:'พงไพรหมาป่าเงา'},{a:300,b:352,t:['treant'],lv:[54,54],max:1,boss:true,nm:'ลานพฤกษาโบราณ'}],
    portal:{z:374,to:1,need:6,label:'ดันเจี้ยนอัสสุร (Lv.6+)'}},
   {name:'🏰 ดันเจี้ยนอัสสุร',theme:'dungeon',L:400,hw:z=>z>310?22:12.5,spawnZ:16,backZ:16,
    town:{name:'ค่ายผู้กล้าอัสสุร',z1:28},board:{x:5.6,z:25.2},
    regions:[{a:30,b:120,t:['skeleton','bat'],lv:[8,10],max:7,nm:'โถงกระดูก'},{a:120,b:210,t:['skeleton','archer','bat'],lv:[11,13],max:8,nm:'ระเบียงพลธนู'},
-            {a:210,b:300,t:['golem','archer','bat'],lv:[14,16],max:7,nm:'เหมืองโกเลม'},{a:322,b:388,t:['demon'],lv:[20,20],max:1,boss:true,nm:'ห้องบัลลังก์ปีศาจ'}],
+            {a:210,b:300,t:['golem','archer','bat'],lv:[14,16],max:7,nm:'เหมืองโกเลม'},{a:322,b:388,t:['demon'],lv:[120,120],max:1,boss:true,nm:'ห้องบัลลังก์ปีศาจ'}],
    portal:{z:5,to:0,need:0,label:'กลับสู่ป่า'}},
 ];
 const BOT_NAMES=['ดาบเทพ99','NongMint','ShadowKing','ปีศาจน้อย','ไข่เจียวสายฟ้า','xXSniperXx','แมวเหมียวนักรบ','Kaito','ป้าแดงสายถึก','LuNa','ToeyZa','มังกรฟ้า','หมูกรอบ_TH','Ronin88'];
@@ -2104,7 +2104,7 @@ function renderMenu(){
       <tr><td>หลบท่า</td><td>วงแดงบนพื้น = จุดที่จะโดนโจมตี ให้เดินออก · คลื่นกระแทกวงแหวน (โกเลม/บอสต้นไม้) กระโดดข้ามได้ · แดชอมตะช่วงสั้น</td></tr>
       <tr><td>อันติ</td><td>เกจชาร์จเมื่อตีโดนหรือโดนตี เต็ม 100% ปุ่มจะเรืองแสง และมีวงทองใต้เท้า</td></tr>
       <tr><td>ธนู</td><td>ไฟ=เผา · น้ำแข็ง=ช้า · พิษ=กัดกร่อน · สายฟ้า=กระโดดเป้า+ช็อต · ระเบิด=วงกว้าง · แสงสวรรค์=ทะลุ+ดูดเลือด</td></tr>
-      <tr><td>แผนที่</td><td>หมู่บ้าน → ป่าเงาจันทร์ (Lv.1–7) → บอสพฤกษาโบราณ → ประตูมิติ (Lv.6+) → ดันเจี้ยนอัสสุร (Lv.8–16) → ราชาปีศาจอัสสุร (Lv.20)</td></tr>
+      <tr><td>แผนที่</td><td>หมู่บ้าน → ป่าเงาจันทร์ (Lv.1–7) → บอสพฤกษาโบราณ → ประตูมิติ (Lv.6+) → ดันเจี้ยนอัสสุร (Lv.8–16) → ราชาปีศาจอัสสุร (Lv.120)</td></tr>
       <tr><td>อาชีพ</td><td>ถึงเลเวล 5 ไปหาครูฝึกอาชีพ (ชื่อสีทอง ❗) ในเมืองเพื่อรับบททดสอบ ผ่านแล้วได้โบนัสถาวรและสกิลอาชีพ (ปุ่ม 🎭 / G) · เรียนได้หลายอาชีพ เปลี่ยนได้ในเมือง · อาชีพลับ 4 สาย ต้องตามหา NPC ลึกลับ (???) และทำเงื่อนไขให้ครบ</td></tr>
       <tr><td>เมือง & เควส</td><td>แต่ละแผนที่มีเมือง (เขตปลอดภัย ฟื้นเลือดเร็ว) · เดินเข้าใกล้ NPC แล้วกดปุ่ม 💬 (หรือ F) เพื่อคุย · ❗ = มีเควสหลักให้รับ · ❓ = ส่งเควสได้ · กระดานเควสในกิลด์รับได้ทีละ 3 เควส ทำซ้ำได้ · ลูกศรสีทองที่เท้าชี้ทางไปเป้าหมาย</td></tr>
       <tr><td>ผู้เล่นอื่น</td><td>นักผจญภัยชื่อสีฟ้าเป็นบอทจำลอง ช่วยตีมอนได้ แต่ EXP ได้เฉพาะมอนที่คุณตีโดน</td></tr>
@@ -2204,16 +2204,16 @@ Object.assign(MON,{
   magmagiant:{name:'ยักษ์หินลาวา',hp:3500,atk:34,spd:0.035,exp:3200,gold:[900,1200],rad:2.3,h:5.8,col:'#e65100',ai:'golem',draw:'golem',scl:2.0,boss:true},
   infernus:{name:'จักรพรรดิอัคคีอินเฟอร์นัส',hp:6500,atk:40,spd:0.065,exp:8000,gold:[2500,3200],rad:1.9,h:5.5,col:'#ff6f00',ai:'demon',draw:'demon',scl:1.2,boss:true},
 });
-ZONES[0].regions[2].b=262;ZONES[0].regions.push({a:264,b:292,t:['wolfking'],lv:[8,8],max:1,boss:true,nm:'ถ้ำราชาหมาป่า'});
-ZONES[1].regions.push({a:150,b:178,t:['boneknight'],lv:[15,15],max:1,boss:true,nm:'โถงอัศวินทมิฬ'});
+ZONES[0].regions[2].b=262;ZONES[0].regions.push({a:264,b:292,t:['wolfking'],lv:[48,48],max:1,boss:true,nm:'ถ้ำราชาหมาป่า'});
+ZONES[1].regions.push({a:150,b:178,t:['boneknight'],lv:[90,90],max:1,boss:true,nm:'โถงอัศวินทมิฬ'});
 const WARP={id:'',name:'นักเวทเคลื่อนย้าย',role:'warp',look:{body:'#1a237e',hair:'#e1f5fe',cape:'#7c4dff',head:'hood'},lines:['ข้าเปิดประตูมิติให้ได้ทุกที่ที่เจ้าเคยได้ยินชื่อ','ถ้ำลาวาอัคนีร้อนกว่าที่เจ้าคิด... เตรียมยาไปให้พอ','ระวังบ่อลาวา! ยืนบนนั้นเลือดลดเร็วมาก']};
 ZONES[0].npcDefs.push(Object.assign({},WARP,{id:'warp0',x:-4.6,z:1.6,yaw:0.001}));
 ZONES[1].npcDefs.push(Object.assign({},WARP,{id:'warp1',x:3.6,z:5.6,yaw:0.001}));
 ZONES.push({name:'🌋 ถ้ำลาวาอัคนี',theme:'dungeon',build:'lava',L:400,hw:z=>z>310?22:14,spawnZ:16,backZ:16,
   town:{name:'ฐานหน้าด่านอัคนี',z1:28},board:{x:5.6,z:25.2},
   regions:[{a:30,b:115,t:['magslime','firebat','hellhound'],lv:[18,20],max:8,nm:'ทางเดินแมกมา'},{a:115,b:184,t:['ashknight','hellhound','firebat'],lv:[21,23],max:8,nm:'สุสานอัศวินเถ้า'},
-    {a:188,b:212,t:['magmagiant'],lv:[24,24],max:1,boss:true,nm:'ลานยักษ์หินลาวา'},{a:216,b:305,t:['lavagolem','ashknight','firebat'],lv:[25,27],max:7,nm:'เหมืองลาวา'},
-    {a:322,b:388,t:['infernus'],lv:[30,30],max:1,boss:true,nm:'บัลลังก์อัคคี'}],
+    {a:188,b:212,t:['magmagiant'],lv:[144,144],max:1,boss:true,nm:'ลานยักษ์หินลาวา'},{a:216,b:305,t:['lavagolem','ashknight','firebat'],lv:[25,27],max:7,nm:'เหมืองลาวา'},
+    {a:322,b:388,t:['infernus'],lv:[180,180],max:1,boss:true,nm:'บัลลังก์อัคคี'}],
   portal:{z:5,to:0,need:0,dz:12,label:'กลับหมู่บ้านจันทร์เสี้ยว'},
   npcDefs:[
     {id:'flamia',name:'ผู้บัญชาการเฟลเมีย',role:'guild',x:8.6,z:22.4,look:{body:'#b71c1c',hair:'#ff7043',cape:'#3e2723',head:'helm_open',wk:'greatsword'},lines:['ที่นี่คือแนวหน้าสุดท้ายก่อนบัลลังก์อัคคี','งานบนกระดานเควสตอบแทนดี แต่อันตรายถึงชีวิต','ยักษ์หินลาวาเฝ้าทางอยู่กลางถ้ำ อย่าประมาท']},
@@ -2942,7 +2942,7 @@ function avgLv(){let s=S.level,n=1;for(const b of NET.rl){s+=b.lv||1;n++;}return
 function evSpawn(){if(!NET.host||!Z||P.dead>0&&!others())return;
   if(evOn('invade')){const lv=Math.max(3,Math.min(14,Math.round(avgLv())));const n=mons.filter(m=>m.ev==='invade'&&!m.dead&&m.t!=='warlord').length;
     if(n<9){const t=pick(['wolf','mushroom','slime','wolf','mushroom']);const x=rand(-13,13),z=Math.random()<0.6?rand(28,33):rand(4,9);const m=spawnMon(t,x,z,lv,-1);m.ev='invade';m.R={a:1,b:44};}
-    if(EV.el>=240&&EV.bossDone!==EV.key&&!mons.some(m=>m.t==='warlord')){EV.bossDone=EV.key;const m=spawnMon('warlord',0,31,Math.max(8,lv),-1);m.ev='invade';m.R={a:2,b:42};banner('⚠️ แม่ทัพอสูรบุกเข้าหมู่บ้าน!','#ff8a80');shake(0.6);}}
+    if(EV.el>=240&&EV.bossDone!==EV.key&&!mons.some(m=>m.t==='warlord')){EV.bossDone=EV.key;const m=spawnMon('warlord',0,31,Math.max(8,lv)*6,-1);m.ev='invade';m.R={a:2,b:42};banner('⚠️ แม่ทัพอสูรบุกเข้าหมู่บ้าน!','#ff8a80');shake(0.6);}}
   if(evOn('gold')){const n=mons.filter(m=>m.t==='gslime'&&!m.dead).length;if(n<6){const r=Z.regions[ri(0,2)];const z=rand(r.a+3,r.b-3),hw=Z.hw(z)-1.5;const m=spawnMon('gslime',rand(-hw,hw),z,ri(3,9),-1);m.ev='gold';m.R={a:r.a,b:r.b};}}}
 function evBossDown(m){EV.bossDone=EV.key;if(hd(P,m)<45||m.byP){const gg=Math.round(60*ECON.gold);S.gold+=gg;txt(P.x,P.y+2.8,P.z,'+'+gg+' ทอง','#ffd54f',true);}
   banner('🏰 ปกป้องหมู่บ้านสำเร็จ!','#7CFC8A');chat('','🏰 แม่ทัพอสูรถูกปราบแล้ว! ทุกคนที่ช่วยป้องกันได้รับทองรางวัล',true);save();}
@@ -5052,7 +5052,7 @@ function townCard(){const b=W_BEAUTY();const st=WR.fallen?'🔥 ถูกมอ�
   if(!NET.host||S.zone!==0||!Z||BR.on)return;if(!WR.fallen||WR.libPend){for(const m of mons)if(m.ev==='occ'&&!m.dead&&!m.occGone){m.occGone=1;m.dead=true;m.hp=0;}if(WR.libPend)return;}
   if(WR.fallen){const occ=mons.filter(m=>m.ev==='occ'&&!m.dead);const lv=Math.max(4,Math.min(16,Math.round(avgLv())+1));
     if(occ.filter(m=>m.t!=='warlord').length<8){const t=pick(['wolf','skeleton','mushroom','wolf','archer']);const m=spawnMon(t,rand(-14,14),rand(-20,30),lv,-1);m.ev='occ';m.R={a:-26,b:33};}
-    if(!occ.some(m=>m.t==='warlord')&&Date.now()-(WR.occAt||0)>10000){WR.occAt=Date.now();const m=spawnMon('warlord',0,6,Math.max(8,lv),-1);m.ev='occ';m.occBoss=1;m.d=Object.assign({},m.d,{name:'ผู้คุมเมือง'});m.R={a:-20,b:30};}}};}
+    if(!occ.some(m=>m.t==='warlord')&&Date.now()-(WR.occAt||0)>10000){WR.occAt=Date.now();const m=spawnMon('warlord',0,6,Math.max(8,lv)*6,-1);m.ev='occ';m.occBoss=1;m.d=Object.assign({},m.d,{name:'ผู้คุมเมือง'});m.R={a:-20,b:30};}}};}
 {const _km=killMon;killMon=function(m){const r=_km(m);try{if(m.ev==='occ'&&m.t==='warlord'&&WR.fallen){WR.occAt=Date.now()+60000;townLiberate();}
     if(m.byP&&!m.pvp){soulAdd('blood',1);if(isNightNow()||EV.k)soulAdd('moon',isNightNow()?1:0.5);if(NET.pt&&NET.rl.some(b=>b.pt===NET.pt&&hd(b,m)<30))soulAdd('holy',0.6);if(P.hp<DS.maxHp*0.3)soulAdd('shadow',1);
       SOULT.idle=0;SOULT.kills.push(frame);SOULT.kills=SOULT.kills.filter(f=>frame-f<720);if(SOULT.kills.length>=6){SOULT.kills=[];soulSay('streak');}}}catch(e){console.warn(e);}return r;};}
@@ -5496,15 +5496,15 @@ function storyAct(id){const s=story();
     if(i===0)csPlay('mem1',()=>{s.m[0]=1;save();});
     else if(i===1)csPlay('mem2a',()=>m2Start());
     else csPlay('mem3',()=>{s.m[2]=1;save();chat('🗡️ เรน','...ไปที่แท่นบูชาเถอะ มีบางอย่างที่ข้าอยากถามเจ้า');});return;}
-  if(id==='altar'){if(s.done){askBox('⚔️ ท้าสู้คุโรงาเนะอีกครั้ง?','ราชันจันทร์ดับ Lv.1000 · ชนะแล้ว '+(s.wins|0)+' ครั้ง · ชนะได้ทองและ EXP',()=>rematchStart());return;}if(!s.m.every(Boolean)){chat('🗡️ '+cleanTxt(soul().nm),'...ยังไม่ถึงเวลา ไปดูความทรงจำให้ครบก่อน');return;}
+  if(id==='altar'){if(s.done){askBox('⚔️ ท้าสู้คุโรงาเนะอีกครั้ง?','ราชันจันทร์ดับ Lv.120,000 · ชนะแล้ว '+(s.wins|0)+' ครั้ง · ชนะได้ทองและ EXP',()=>rematchStart());return;}if(!s.m.every(Boolean)){chat('🗡️ '+cleanTxt(soul().nm),'...ยังไม่ถึงเวลา ไปดูความทรงจำให้ครบก่อน');return;}
     if(STY.lost){STY.lost=0;csPlay('rise',()=>bossStart());return;}csPlay('altar',()=>csPlay('rise',()=>bossStart()));}}
 // ---------- memory 2: playable fight ----------
 function m2Start(){STY.m2={n:0};STY.mus='eclipse';document.body.classList.add('fbFire');STY.fb='fire';P.x=0;P.z=48;P.yaw=0;P.hp=DS.maxHp;bigAlert('🔥','ความทรงจำของเรน','ปกป้องหมู่บ้าน! ปราบทหารเงา 6 ตน','#ff8a65',4000);
   for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const m=spawnMon('skeleton',Math.sin(a)*7,52+Math.cos(a)*6,Math.max(1,S.level-3),-1);m.ev='story';m.d=Object.assign({},m.d,{name:'ทหารเงาจันทร์ดับ'});m.hp=m.max=Math.max(60,Math.round(m.hp*0.35));m.atk=Math.round(DS.maxHp*0.035+DS.defFlat);m.agg=1;}}
 function m2Tick(){if(!STY.m2)return;const left=mons.filter(m=>m.ev==='story'&&!m.dead).length;if(left===0&&!CS.on){STY.m2=null;mons=mons.filter(m=>m.ev!=='story');csPlay('mem2b',()=>{story().m[1]=1;save();});}}
 // ---------- boss ----------
-function bossStart(){const s=story();STY.fight=1;STY.ecl=0.35;STY.lost=0;const lv=Math.max(10,S.level+2);const m=spawnMon('demon',0,123,lv,-1);
-  m.ev='story';m.story=1;m.d=Object.assign({},m.d,{name:'คุโรงาเนะ ราชันจันทร์ดับ',boss:true});m.R={a:104,b:136};m.max=m.hp=10000;m.atk=Math.round(DS.maxHp*0.2+DS.defFlat);m.lv0=m.lv;m.lv=1000;m.agg=1;STY.boss=m;STY.ref=0;STY.ph=1;
+function bossStart(){const s=story();STY.fight=1;STY.ecl=0.35;STY.lost=0;const lv=Math.max(10,S.level+2)*6;const m=spawnMon('demon',0,123,lv,-1);
+  m.ev='story';m.story=1;m.d=Object.assign({},m.d,{name:'คุโรงาเนะ ราชันจันทร์ดับ',boss:true});m.R={a:104,b:136};m.max=m.hp=10000;m.atk=Math.round(DS.maxHp*0.2+DS.defFlat);m.lv0=m.lv;m.lv=120000;m.agg=1;STY.boss=m;STY.ref=0;STY.ph=1;
   P.x=0;P.z=110;P.yaw=0;P.hp=DS.maxHp;STY.mus=null;}
 {const _dd=dealDmg;dealDmg=function(m,amt,o){if(!m||!m.story)return _dd(m,amt,o);const h0=m.hp;m.hp=1e9;const r=_dd(m,amt,o);const d=Math.max(0,1e9-m.hp);m.hp=h0;m.dead=false;
   if(m.sInv){return r;}if(d>0){STY.ref=STY.ref?STY.ref*0.9+d*0.1:d;let u=10000/STY_HITS*clamp(d/STY.ref,0.35,3);const bu=STY.bud==null?300:STY.bud;if(u>bu){u=Math.max(0,bu);if(frame%20===0)txt(m.x,m.y+m.h+0.4,m.z,'ต้านทาน!','#b388ff');}STY.bud=bu-u;m.hp=Math.max(m.max*0.035,h0-u);}return r;};}
@@ -5669,7 +5669,7 @@ function csLine(who,t,dur){const el=$('soulSay');chat('💬 '+(SPK[who]||who),t)
 const REN_ECHO=['...คืนนี้พระจันทร์สวยนะ','(เหมือนได้ยินเสียงหัวเราะเบาๆ ของยูกิ)','...ข้ายังเฝ้ามองเจ้าอยู่เสมอ','จำไว้นะ เจ้าไม่เคยต้องสู้คนเดียว'];
 {const _ss=soulSay;soulSay=function(trig,force){if(S.story&&S.story.done){if(Math.random()<0.88)return;chat('🌙 เสียงแผ่วๆ ของเรน',pick(REN_ECHO));return;}return _ss(trig,force);};}
 // v19g: ท้าสู้บอสซ้ำได้หลังจบเนื้อเรื่อง
-function rematchStart(){STY.rematch=1;STY.ally=null;STY.bolts=[];bigAlert('⚔️','ราชันจันทร์ดับ Lv.1000','การล้างแค้นอีกครั้ง!','#d500f9',2500);shake(0.6);flashA=0.4;
+function rematchStart(){STY.rematch=1;STY.ally=null;STY.bolts=[];bigAlert('⚔️','ราชันจันทร์ดับ Lv.120,000','การล้างแค้นอีกครั้ง!','#d500f9',2500);shake(0.6);flashA=0.4;
   for(let i=0;i<24;i++)part(rand(-2,2),rand(0,5),123+rand(-2,2),pick(['#4a148c','#d500f9','#ffffff']),1,0.1,50,0.35,-0.006);bossStart();STY.mus='boss';}
 function rematchWin(){const s=story();for(const x of mons)if(!x.dead&&!x.pvp){x.dead=true;x.y=-60;}for(let i=projs.length-1;i>=0;i--)if(!projs[i].pl)projs.splice(i,1);warns.length=0;
   STY.fight=0;STY.boss=null;STY.rematch=0;STY.ecl=0;STY.mus=null;STY.dawn=1;s.wins=(s.wins|0)+1;const g=3000+S.level*60;S.gold+=g;try{gainExp(Math.round(80+S.level*25));}catch(e){}
@@ -7376,7 +7376,7 @@ const SEAZ={name:'🌊 อ่าวคลื่นคราม',theme:'sea',buil
   hw:z=>z<298?14:z<324?4.2:z<372?Math.max(4.2,Math.sqrt(Math.max(0,576-(z-348)*(z-348)))-1.6):5.2,
   spawnZ:14,backZ:14,town:{name:'ท่าเรือคลื่นคราม',z1:30},board:{x:6.4,z:24.6},
   regions:[{a:36,b:118,t:['seaslime','crab'],lv:[28,30],max:8,nm:'หาดทรายขาว'},{a:122,b:205,t:['crab','jelly'],lv:[31,33],max:8,nm:'แนวปะการัง'},
-           {a:212,b:294,t:['jelly','crab','seaslime'],lv:[34,36],max:8,nm:'อ่าวเรืออับปาง'},{a:326,b:398,t:['kraken'],lv:[40,40],max:1,boss:true,nm:'วิหารใต้คลื่น'}],
+           {a:212,b:294,t:['jelly','crab','seaslime'],lv:[34,36],max:8,nm:'อ่าวเรืออับปาง'},{a:326,b:398,t:['kraken'],lv:[240,240],max:1,boss:true,nm:'วิหารใต้คลื่น'}],
   portal:{z:-120,to:0,need:0,dz:12,label:'กลับหมู่บ้านจันทร์เสี้ยว'},
   npcDefs:[Object.assign({},WARP,{id:'warp4',x:3.6,z:9,yaw:0.001}),
     {id:'seapriest',name:'แม่หมอแห่งคลื่น',role:'healer',x:-6.3,z:16.4,yaw:Math.PI/2,look:{body:'#e0f7fa',hair:'#80deea',cape:'#00838f'},lines:['คลื่นพาเจ้ามาถึงที่นี่... นั่งพักให้แผลหายก่อนเถิด','อย่าเข้าใกล้วิหารใต้คลื่นตอนบาดเจ็บ คราเคนได้กลิ่นเลือด']},
