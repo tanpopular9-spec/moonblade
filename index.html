@@ -432,8 +432,11 @@ let gl=null;for(const o of[{antialias:true,alpha:false,premultipliedAlpha:false}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();let n=+(sessionStorage.getItem('mb_glr')||0);if(n<2){sessionStorage.setItem('mb_glr',n+1);try{if(typeof S!=='undefined'&&S){S.gfx='low';save();}}catch(er){}setTimeout(()=>location.reload(),300);}else{const el=document.getElementById('glErr');if(el){el.classList.remove('hidden');}}},false);
 setTimeout(()=>{try{sessionStorage.removeItem('mb_glr');}catch(e){}},60000);
 let DPR=1,SW=1,SH=1;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,window.__dprCap||1.5);SW=innerWidth;SH=innerHeight;
-  for(const c of[cv,ovc]){c.width=Math.round(SW*DPR);c.height=Math.round(SH*DPR);c.style.width=SW+'px';c.style.height=SH+'px';}
+let ODPR=1;window.__rs=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,window.__dprCap||1.5);SW=innerWidth;SH=innerHeight;ODPR=Math.min(window.devicePixelRatio||1,1.6);
+  let rs=window.__rs||1;try{if(S&&S.drs===0)rs=1;}catch(_){}
+  cv.width=Math.max(160,Math.round(SW*DPR*rs));cv.height=Math.max(120,Math.round(SH*DPR*rs));ovc.width=Math.round(SW*ODPR);ovc.height=Math.round(SH*ODPR);
+  for(const c of[cv,ovc]){c.style.width=SW+'px';c.style.height=SH+'px';}
   document.documentElement.style.setProperty('--cs',(clamp(Math.min(SH/460,SW/560),0.62,1)*(window.__hudGS||1)).toFixed(3));}
 addEventListener('resize',resize);resize();
 
@@ -610,7 +613,7 @@ const PVS=`attribute vec3 aP;attribute vec4 aC;attribute float aS;uniform mat4 u
 void main(){gl_Position=uVP*vec4(aP,1.0);gl_PointSize=clamp(aS*uPS/gl_Position.w,1.0,96.0);vC=aC;}`;
 const PFS=`precision mediump float;varying vec4 vC;void main(){vec2 p=gl_PointCoord-0.5;float r=length(p);if(r>0.5)discard;gl_FragColor=vec4(vC.rgb,vC.a*(1.0-r*2.0));}`;
 let LP,LA={},LU={},PP,PA={},PU={},PBUF,PDATA,SKP,SKA={},SKU={},SKBUF,SHP,SHA={},SHU={},SHFB=null,SHMODE=false,SPECV=0.12,RIMV=0.35,HIGHP=true;
-const GFX={ultra:{dpr:2.5,sh:4096,hq:1,name:'สูงสุด'},high:{dpr:1.75,sh:2048,hq:1,name:'สูง'},med:{dpr:1.35,sh:1024,hq:1,name:'กลาง'},low:{dpr:1.0,sh:0,hq:0,name:'ต่ำ'}};
+const GFX={ultra:{dpr:(matchMedia('(pointer:coarse)').matches?2.0:2.5),sh:4096,hq:1,name:'สูงสุด'},high:{dpr:1.75,sh:2048,hq:1,name:'สูง'},med:{dpr:1.35,sh:1024,hq:1,name:'กลาง'},low:{dpr:1.0,sh:0,hq:0,name:'ต่ำ'}};
 function shd(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
 function mkProg(v,f,b0){const p=gl.createProgram();gl.attachShader(p,shd(gl.VERTEX_SHADER,v));gl.attachShader(p,shd(gl.FRAGMENT_SHADER,f));if(b0)gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
 function gfxLevel(){return GFX[S.gfx]||GFX.med;}
@@ -667,7 +670,8 @@ vec3 fxaa(){vec3 cM=texture2D(uT,vU).rgb;
  vec3 a=0.5*(texture2D(uT,vU+dir*(-0.1667)).rgb+texture2D(uT,vU+dir*0.1667).rgb);
  vec3 b=a*0.5+0.25*(texture2D(uT,vU-dir*0.5).rgb+texture2D(uT,vU+dir*0.5).rgb);
  float lb=lu(b);return (lb<lMin||lb>lMax)?a:b;}
-void main(){vec3 c=fxaa();
+uniform float uFx;
+void main(){vec3 c=uFx>0.5?fxaa():texture2D(uT,vU).rgb;
  if(uSharp>0.0){vec3 cc=texture2D(uT,vU).rgb,nb=(texture2D(uT,vU+vec2(uPx.x,0.0)).rgb+texture2D(uT,vU-vec2(uPx.x,0.0)).rgb+texture2D(uT,vU+vec2(0.0,uPx.y)).rgb+texture2D(uT,vU-vec2(0.0,uPx.y)).rgb)*0.25;c=max(c+(cc-nb)*uSharp*1.6,0.0);}
  if(uDof>0.0){float d0=texture2D(uDp,vU).r;float z0=d0>0.9999?200.0:lz(vU);float coc=clamp((abs(z0-uFoc)-uFoc*0.35)/(uFoc*1.6+1.0),0.0,1.0)*uDof;
    if(coc>0.04){vec3 acc=c;float w=1.0;for(int i=0;i<12;i++){float a=float(i)*2.39996;float r=sqrt(float(i)+0.5)/3.5;vec2 off=vec2(cos(a),sin(a))*r*coc*uPx*7.0;
@@ -696,7 +700,7 @@ function mkRT(w,h,depth){const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_
   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return{tex,fb,rb,w,h,ok,dt};}
 function freeRT(r){if(!r)return;gl.deleteFramebuffer(r.fb);gl.deleteTexture(r.tex);if(r.dt)gl.deleteTexture(r.dt);if(r.rb)gl.deleteRenderbuffer(r.rb);}
 let EDGEHP=null;function ensurePost(){if(EDGEHP===null){try{const pf=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);EDGEHP=!!(pf&&pf.precision>=16);}catch(e){EDGEHP=true;}}if(POSTFAIL||!gfxLevel().hq||S.post===0)return;
-  try{if(!POSTP){POSTP=mkProg(POST_VS,POST_FINAL);['uT','uB','uPx','uBloom','uSat','uCon','uVig','uTone','uTime','uRays','uSun','uTint','uDp','uEdge','uDof','uFoc','uFilt','uSharp'].forEach(n=>PPU[n]=gl.getUniformLocation(POSTP,n));PPU.aQ=gl.getAttribLocation(POSTP,'aQ');
+  try{if(!POSTP){POSTP=mkProg(POST_VS,POST_FINAL);['uT','uB','uPx','uBloom','uSat','uCon','uVig','uTone','uTime','uRays','uSun','uTint','uDp','uEdge','uDof','uFoc','uFilt','uSharp','uFx'].forEach(n=>PPU[n]=gl.getUniformLocation(POSTP,n));PPU.aQ=gl.getAttribLocation(POSTP,'aQ');
       PBRP=mkProg(POST_VS,POST_BRIGHT);['uT','uPx','uThr'].forEach(n=>PBRU[n]=gl.getUniformLocation(PBRP,n));PBRU.aQ=gl.getAttribLocation(PBRP,'aQ');
       PBLP=mkProg(POST_VS,POST_BLUR);['uT','uD'].forEach(n=>PBLU[n]=gl.getUniformLocation(PBLP,n));PBLU.aQ=gl.getAttribLocation(PBLP,'aQ');
       POSTBUF=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,POSTBUF);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);}
@@ -724,7 +728,7 @@ function postProcess(){const o=postLook(),A=POST.a,B=POST.b;gl.disable(gl.DEPTH_
     if(CS.on&&CSCAM&&S.dof!==0){const f=Math.hypot(CSCAM[3]-CSCAM[0],CSCAM[4]-CSCAM[1],CSCAM[5]-CSCAM[2]);gl.uniform1f(PPU.uDof,0.75);gl.uniform1f(PPU.uFoc,Math.max(1,f));}
     else if(PH.on&&PH.dof){const F=window.__FU,f=F?Math.hypot(F.ex-P.x,F.ey-(P.y+1.3),F.ez-P.z):6;gl.uniform1f(PPU.uDof,1.0);gl.uniform1f(PPU.uFoc,Math.max(1,f));}else gl.uniform1f(PPU.uDof,0);}
   else{gl.uniform1f(PPU.uEdge,0);gl.uniform1f(PPU.uDof,0);}
-  if(PPU.uSharp)gl.uniform1f(PPU.uSharp,S.gfx==='ultra'?0.55:S.gfx==='high'?0.32:0.16);
+  if(PPU.uFx)gl.uniform1f(PPU.uFx,(cv.width/Math.max(1,SW))>=1.7?0:1);if(PPU.uSharp)gl.uniform1f(PPU.uSharp,S.gfx==='ultra'?0.55:S.gfx==='high'?0.32:0.16);
   gl.uniform1f(PPU.uFilt,PH.on?PH.filt:0);gl.uniform2f(PPU.uPx,1/POST.w,1/POST.h);gl.uniform1f(PPU.uBloom,o.bloom);gl.uniform1f(PPU.uSat,o.sat);gl.uniform1f(PPU.uCon,o.con);gl.uniform1f(PPU.uVig,o.vig);gl.uniform1f(PPU.uTone,o.tone);gl.uniform1f(PPU.uTime,frame%997);
   // light shafts from the moon direction
   let rays=0,sx=0.5,sy=0.8;if(o.rays>0&&Z.L_dir){const L=Z.L_dir,wx=CAM.x+L[0]*200,wy=(CAM.y||0)+L[1]*200,wz=CAM.z+L[2]*200;
@@ -799,7 +803,9 @@ class GB{constructor(){this.v=[];this.m=-1;}
   ring(r1,r2,a0,a1,seg,col){const N=this.d(0,1,0);for(let i=0;i<seg;i++){const t0=a0+(a1-a0)*i/seg,t1=a0+(a1-a0)*(i+1)/seg;
     const A=this.p(Math.sin(t0)*r1,0,Math.cos(t0)*r1),B=this.p(Math.sin(t0)*r2,0,Math.cos(t0)*r2),Cc=this.p(Math.sin(t1)*r2,0,Math.cos(t1)*r2),D=this.p(Math.sin(t1)*r1,0,Math.cos(t1)*r1);
     this.triN(A,B,Cc,N,N,N,col);if(r1>1e-4)this.triN(A,Cc,D,N,N,N,col);}}
-  build(){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);const n=this.v.length/10;this.v=null;return{b,n};}}
+  build(){const v=this.v;let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;for(let i=0;i<v.length;i+=10){const x=v[i],y=v[i+1],z=v[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
+    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);const n=v.length/10;this.v=null;
+    const bc=n?[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2]:[0,0,0],br=n?Math.hypot(x1-x0,y1-y0,z1-z0)/2:0;return{b,n,bc,br};}}
 const W1=[1,1,1];let GEO={};
 function mkGeo(fn){const g=new GB();g.m=0;mReset();fn(g);return g.build();}
 function initGeo(){
@@ -820,7 +826,14 @@ function initGeo(){
 
 // ================= Draw helpers =================
 function useLit(){gl.useProgram(LP);for(const k of['aP','aN','aC','aM'])if(LA[k]>=0)gl.enableVertexAttribArray(LA[k]);if(LA.aL>=0){gl.disableVertexAttribArray(LA.aL);ALst.on=0;ALst.r=-1;}}
+const CULL={on:true,n:0};
+function cullOut(geo){if(!CULL.on||!geo.bc||geo.br>60)return false;const m=STK[SP],c=geo.bc;
+  const wx=m[0]*c[0]+m[4]*c[1]+m[8]*c[2]+m[12],wy=m[1]*c[0]+m[5]*c[1]+m[9]*c[2]+m[13],wz=m[2]*c[0]+m[6]*c[1]+m[10]*c[2]+m[14];
+  const sc=Math.sqrt(Math.max(m[0]*m[0]+m[1]*m[1]+m[2]*m[2],m[4]*m[4]+m[5]*m[5]+m[6]*m[6],m[8]*m[8]+m[9]*m[9]+m[10]*m[10]));const r=geo.br*sc*1.3+0.5;
+  const V=VP,cx=V[0]*wx+V[4]*wy+V[8]*wz+V[12],cy=V[1]*wx+V[5]*wy+V[9]*wz+V[13],cw=V[3]*wx+V[7]*wy+V[11]*wz+V[15];
+  const k=r*3;if(cw<-r)return true;if(cx>cw+k||cx<-cw-k||cy>cw+k||cy<-cw-k)return true;return false;}
 function draw(geo,col,a,e,fl){
+  if(!SHMODE&&cullOut(geo)){CULL.n++;return;}
   if(SHMODE){if((e||0)>=0.95||(a!==undefined&&a<0.99))return;gl.uniformMatrix4fv(SHU.uM,false,STK[SP]);gl.bindBuffer(gl.ARRAY_BUFFER,geo.b);gl.vertexAttribPointer(SHA.aP,3,gl.FLOAT,false,40,0);gl.drawArrays(gl.TRIANGLES,0,geo.n);return;}
   gl.uniformMatrix4fv(LU.uM,false,STK[SP]);gl.uniform4f(LU.uTint,col[0],col[1],col[2],a===undefined?1:a);gl.uniform1f(LU.uEmis,e||0);gl.uniform1f(LU.uFlash,fl||0);gl.uniform1f(LU.uSpec,SPECV);gl.uniform1f(LU.uRim,RIMV);
   gl.bindBuffer(gl.ARRAY_BUFFER,geo.b);gl.vertexAttribPointer(LA.aP,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(LA.aN,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(LA.aC,3,gl.FLOAT,false,40,24);if(LA.aM>=0)gl.vertexAttribPointer(LA.aM,1,gl.FLOAT,false,40,36);
@@ -2018,7 +2031,7 @@ function proj(x,y,z){const m=VP;const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[
   const sx=(cx/cw*0.5+0.5)*SW,sy=(1-(cy/cw*0.5+0.5))*SH;if(sx<-50||sx>SW+50||sy<-50||sy>SH+50)return null;return[sx,sy,cw];}
 function otext(s,x,y,size,col,w){oc.font=`${w||600} ${size}px Kanit, sans-serif`;oc.textAlign='center';oc.lineWidth=Math.max(2,size/5);oc.strokeStyle='rgba(0,0,0,.8)';oc.strokeText(s,x,y);oc.fillStyle=col;oc.fillText(s,x,y);}
 function drawOverlay(){
-  oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,SW,SH);
+  oc.setTransform(ODPR,0,0,ODPR,0,0);oc.clearRect(0,0,SW,SH);
   drawWX();
   const ds=k=>clamp(14/k,0.55,1.25);
   for(const m of mons){if(m.dead||m.d.boss||m.pvp)continue;const dd=hd(m,P);if((m.hp>=m.max&&dd>9)||dd>26)continue;const p=proj(m.x,m.y+m.h+0.35,m.z);if(!p)continue;const s=ds(p[2]);
@@ -5474,7 +5487,7 @@ function drawMoon(){if(!Z||!Z.story||STY.fb==='cold')return;const D=[0.12,0.42,1
   const g2=oc.createRadialGradient(p[0]-r*0.3,p[1]-r*0.3,r*0.1,p[0],p[1],r);g2.addColorStop(0,'#fffdf4');g2.addColorStop(0.75,'#e7e9ff');g2.addColorStop(1,'#bcc3f2');oc.fillStyle=g2;oc.beginPath();oc.arc(p[0],p[1],r,0,7);oc.fill();
   if(k>0){oc.globalAlpha=Math.min(1,k);oc.fillStyle='#07020a';oc.beginPath();oc.arc(p[0]+r*0.08*(1-k),p[1],r*0.99,0,7);oc.fill();oc.globalAlpha=1;oc.strokeStyle='rgba(255,60,80,'+(0.8*k)+')';oc.lineWidth=3;oc.beginPath();oc.arc(p[0],p[1],r*1.02,0,7);oc.stroke();}
   oc.restore();}
-{const _do=drawOverlay;drawOverlay=function(){if(CS.on){oc.setTransform(DPR,0,0,DPR,0,0);oc.clearRect(0,0,SW,SH);try{drawMoon();csOverlay();}catch(e){}return;}_do();};}
+{const _do=drawOverlay;drawOverlay=function(){if(CS.on){oc.setTransform(ODPR,0,0,ODPR,0,0);oc.clearRect(0,0,SW,SH);try{drawMoon();csOverlay();}catch(e){}return;}_do();};}
 {const _dto=drawTownOverlay;drawTownOverlay=function(ds){try{drawMoon();storyLabels(ds);}catch(e){}_dto(ds);};}
 function storyLabels(ds){if(!Z||!Z.story)return;for(let i=0;i<3;i++){const[x,zz]=SH_M[i];const p=proj(x,2.4,zz);if(!p||p[2]>30)continue;otext(story().m[i]?'ความทรงจำที่ '+(i+1)+' ✓':storyMemAvail(i)?'✦ หินความทรงจำที่ '+(i+1):'หินความทรงจำ (ยังพร่าเลือน)',p[0],p[1],13*ds(p[2]),story().m[i]?'#90caf9':storyMemAvail(i)?'#b3e5fc':'#78909c',700);}
   const p=proj(SH_ALT[0],2.6,SH_ALT[1]);if(p&&p[2]<40)otext(story().done?'แท่นบูชา · ระลึกความทรงจำ':story().m.every(Boolean)?'✦ แท่นบูชาดาบ':'แท่นบูชาดาบ',p[0],p[1],14*ds(p[2]),'#ffe0b2',800);
@@ -8007,10 +8020,18 @@ function uiSetTab(){const u=UIO(),seg=(k,opts)=>opts.map(([v,t])=>`<button class
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':');if(a!=='uiset')return;const[k,val]=v.split(',');const u=UIO();
   if(k==='reset'){S.ui={};UIO();}else u[k]=isNaN(+val)?val:+val;uiApply();try{save();}catch(_){}setTimeout(()=>{if(menuTab==='set')renderMenu();},0);},true);
 
-function GENERAL_CARD_F(){return `<div class="card"><div class="row"><div class="grow"><div class="t">🎮 ทั่วไป</div></div><span class="d">กราฟิก:</span>${['ultra','high','med','low'].map(k=>`<button class="btn sm ${S.gfx===k?'gold':'alt'}" data-a="gfx:${k}">${GFX[k].name}</button>`).join('')}<button class="btn sm gold" data-a="style">${S.style==='cute'?'🎨 สไตล์ภาพ: น่ารัก':'🎨 สไตล์ภาพ: สมจริงอนิเมะ'}</button><button class="btn sm" data-a="kay">${S.kay===0?'🧍 ตัวละคร 3D: ปิด':'🧍 ตัวละคร 3D: เปิด'}</button><button class="btn sm" onclick="dlOpen()">📦 จัดการดาวน์โหลด</button><button class="btn sm" data-a="logout">🚪 ออกจากระบบ</button><button class="btn sm" data-a="music">${S.music===0?'🎵 เพลงประกอบ: ปิด':'🎵 เพลงประกอบ: เปิด'}</button><button class="btn sm" data-a="sound">${S.sound?'🔊 เสียง: เปิด':'🔇 เสียง: ปิด'}</button><span class="d" style="flex-basis:100%;font-size:11px">โมเดล 3D: KayKit โดย Kay Lousberg (CC0)${window.KAY&&!KAY.ok&&KAY.err?' · โหลดไม่สำเร็จ: '+KAY.err:''}</span><button class="btn sm alt" data-a="reset">${resetArm?'⚠ กดอีกครั้งเพื่อยืนยันล้างเซฟ':'🗑 ล้างเซฟ'}</button></div></div>`;}
+function GENERAL_CARD_F(){return `<div class="card"><div class="row"><div class="grow"><div class="t">🎮 ทั่วไป</div></div><span class="d">กราฟิก:</span>${['ultra','high','med','low'].map(k=>`<button class="btn sm ${S.gfx===k?'gold':'alt'}" data-a="gfx:${k}">${GFX[k].name}</button>`).join('')}<button class="btn sm ${S.drs===0?'alt':'gold'}" data-a="perf:drs">${S.drs===0?'⚡ ลดความละเอียดอัตโนมัติเมื่อกระตุก: ปิด':'⚡ ลดความละเอียดอัตโนมัติเมื่อกระตุก: เปิด'}</button><button class="btn sm ${S.fcap===30?'gold':'alt'}" data-a="perf:fcap">${S.fcap===30?'🎯 จำกัดเฟรม: 30 (ลื่นคงที่ เครื่องไม่ร้อน)':'🎯 จำกัดเฟรม: 60'}</button><button class="btn sm ${S.fps?'gold':'alt'}" data-a="perf:fps">${S.fps?'📊 แสดง FPS: เปิด':'📊 แสดง FPS: ปิด'}</button><span class="d" style="flex-basis:100%;font-size:11px">💡 อยากได้ภาพสูงสุดแต่ไม่ค้าง: เปิด “จำกัดเฟรม 30” + “ลดความละเอียดอัตโนมัติ” · ถ้ายังค้างให้ลดเป็น “สูง”</span><button class="btn sm gold" data-a="style">${S.style==='cute'?'🎨 สไตล์ภาพ: น่ารัก':'🎨 สไตล์ภาพ: สมจริงอนิเมะ'}</button><button class="btn sm" data-a="kay">${S.kay===0?'🧍 ตัวละคร 3D: ปิด':'🧍 ตัวละคร 3D: เปิด'}</button><button class="btn sm" onclick="dlOpen()">📦 จัดการดาวน์โหลด</button><button class="btn sm" data-a="logout">🚪 ออกจากระบบ</button><button class="btn sm" data-a="music">${S.music===0?'🎵 เพลงประกอบ: ปิด':'🎵 เพลงประกอบ: เปิด'}</button><button class="btn sm" data-a="sound">${S.sound?'🔊 เสียง: เปิด':'🔇 เสียง: ปิด'}</button><span class="d" style="flex-basis:100%;font-size:11px">โมเดล 3D: KayKit โดย Kay Lousberg (CC0)${window.KAY&&!KAY.ok&&KAY.err?' · โหลดไม่สำเร็จ: '+KAY.err:''}</span><button class="btn sm alt" data-a="reset">${resetArm?'⚠ กดอีกครั้งเพื่อยืนยันล้างเซฟ':'🗑 ล้างเซฟ'}</button></div></div>`;}
 
 {const _ha=hudApply;hudApply=function(){_ha();const tg=$('dkTog');if(tg)tg.textContent=S.hud&&S.hud.dc?'🧰':'✕';};}
 {const st=document.createElement('style');st.textContent=`#menu:not(.hidden)~#dock,#menu:not(.hidden)~#brBtn{display:none!important}`;document.head.appendChild(st);}
+
+{const fe=document.createElement('div');fe.id='fpsEl';fe.style.cssText='position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:60;font:600 11px system-ui;color:#ffe9a8;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px;pointer-events:none;display:none';document.body.appendChild(fe);
+  window.fpsApply=()=>{fe.style.display=S.fps?'block':'none';};fpsApply();}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':');if(a!=='perf')return;e.stopPropagation();
+  if(v==='drs'){S.drs=S.drs===0?1:0;if(S.drs===0){window.__rs=1;}resize();toast(S.drs===0?'⚡ ปิดลดความละเอียดอัตโนมัติ':'⚡ เปิดลดความละเอียดอัตโนมัติ');}
+  if(v==='fps'){S.fps=S.fps?0:1;fpsApply();}
+  if(v==='fcap'){S.fcap=S.fcap===30?0:30;DRS.ema=fTgt();toast(S.fcap===30?'🎯 จำกัด 30 เฟรม: ภาพนิ่งลื่นคงที่ เครื่องไม่ร้อน':'🎯 กลับเป็น 60 เฟรม');}
+  try{save();}catch(_){}setTimeout(()=>{if(menuTab==='set')renderMenu();},0);},true);
 
 // ================= v32 round 1: crisp anime blade arcs (tapered crescent, hot edge, colour band, faint afterglow) =================
 // crescent in the XZ plane, arc from -1.25 to +1.25 rad; u=0 tail, u=1 leading tip; thick just behind the tip, needle-thin at both ends
@@ -8089,11 +8110,19 @@ const PERF={acc:0,n:0,t0:0,lvl:0};
 function perfMon(dt){if(!(dt>0)||document.hidden||CS.on)return;PERF.acc+=dt;PERF.n++;if(PERF.acc<6000)return;const avg=PERF.acc/PERF.n;PERF.acc=0;PERF.n=0;
   if(avg>42&&S.autoPerf!==0){if(PERF.lvl===0&&S.npcAnime!==0){S.npcAnime=0;PERF.lvl=1;toast('⚙️ ลดรายละเอียด NPC อัตโนมัติ เพื่อให้เกมลื่นขึ้น');}
     else if(PERF.lvl===1&&S.edges!==0){S.edges=0;PERF.lvl=2;try{if(POST){freeRT(POST.sc);freeRT(POST.a);freeRT(POST.b);}POST=null;}catch(e){}toast('⚙️ ปิดเส้นขอบอนิเมะอัตโนมัติ เพื่อให้เกมลื่นขึ้น');}}}
-function loop(ts){requestAnimationFrame(loop);const dt=Math.min(100,ts-last);last=ts;perfMon(dt);
+const DRS={ema:16.7,t:0,ok:0};
+function drsTick(dt){if(!(dt>0)||document.hidden||!started||paused)return;DRS.ema+=(Math.min(dt,120)-DRS.ema)*0.05;DRS.t+=dt;
+  const fe=$('fpsEl');if(fe&&S.fps){if(frame%15===0)fe.textContent=Math.round(1000/DRS.ema)+' FPS · '+Math.round((window.__rs||1)*100)+'%';}
+  if(S.drs===0||DRS.t<1200)return;DRS.t=0;const rs=window.__rs||1;
+  const tg=fTgt();if(DRS.ema>tg*1.55&&rs>0.55){window.__rs=Math.max(0.55,+(rs-0.1).toFixed(2));DRS.ok=0;resize();}
+  else if(DRS.ema<tg*1.11&&rs<1){if(++DRS.ok>=3){window.__rs=Math.min(1,+(rs+0.05).toFixed(2));DRS.ok=0;resize();}}else DRS.ok=0;}
+{const _rs=renderShadow;let shN=0;renderShadow=function(){if(!SHFB)return;const busy=typeof DRS!=='undefined'&&DRS.ema>fTgt()*1.2&&(S.gfx==='ultra'||S.gfx==='high');if(busy&&(shN++&1)&&!CS.on)return;return _rs();};}
+let __lf=0;function fTgt(){return S&&S.fcap===30?33.4:16.7;}
+function loop(ts){requestAnimationFrame(loop);if(S&&S.fcap===30&&started){if(ts-__lf<30)return;__lf=ts;}const dt=Math.min(100,ts-last);last=ts;perfMon(dt);drsTick(dt);
   if(!glOK)return;
-  if(started&&!paused&&!perfLock){perfT+=dt;perfN++;if(perfN>=180){const avg=perfT/perfN;perfT=perfN=0;if(avg>44&&S.gfx!=='low'&&frame>600){setGfx(S.gfx==='high'?'med':'low',true);if(S.gfx==='low')perfLock=true;}}}
+  if(started&&!paused&&!perfLock){perfT+=dt;perfN++;if(perfN>=180){const avg=perfT/perfN;perfT=perfN=0;if(avg>44&&S.gfx!=='low'&&frame>600){setGfx(S.gfx==='ultra'?'high':S.gfx==='high'?'med':'low',true);if(S.gfx==='low')perfLock=true;}}}
   if(started&&paused)netIdle();
-  if(started&&!paused){acc+=dt;let n=0;while(acc>=16.667&&n<4){update();acc-=16.667;n++;}if(n>=4)acc=0;}
+  if(started&&!paused){acc+=dt;let n=0;while(acc>=16.667&&n<3){update();acc-=16.667;n++;}if(n>=3)acc=0;}
   else if(!started){frame++;CAM.yaw+=0.002;CAM.tz=40+Math.sin(frame*0.002)*20;updFx();}
   render();}
 requestAnimationFrame(loop);
