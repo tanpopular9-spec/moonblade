@@ -8196,7 +8196,7 @@ window.__cm=null;
   skeleton:[0.62,0.6,0.6],archer:[0.6,0.56,0.56],ashknight:[0.55,0.48,0.45],boneknight:[0.55,0.5,0.62],golem:[0.48,0.5,0.6],lavagolem:[0.62,0.5,0.48],magmagiant:[0.6,0.48,0.46],treant:[0.55,0.48,0.5],demon:[0.5,0.3,0.34],infernus:[0.75,0.6,0.5],warlord:[0.62,0.55,0.72]};
 window.__cm=null;}};}
 {const _kd=kayDraw;kayDraw=function(list){const m=window.__cm;
-  if(m&&S.monFx!==0&&list&&list.length&&typeof list[0][0]==='string'){if(!MACC.built)accBuild();const base=list[0][0].replace(/_lo$/,'');
+  if(m&&S.monFx!==0&&!(S.zone===0&&!m.el)&&list&&list.length&&typeof list[0][0]==='string'){if(!MACC.built)accBuild();const base=list[0][0].replace(/_lo$/,'');
     if(MACC.specs[base]&&!list.__acc){const cc=ACC_COL[m.t]||[[0.6,0.6,0.65],C(m.d.col||'#ffffff')];const md=ACC_MOOD[m.t]||ACC_MOOD._;
       const L=list.filter(e=>!(ACC_HIDEG[base]&&e[0]===base+'_g')).map((e,i)=>{if(e[2]||!e[1]||/^W_/.test(e[0]))return e;const t=e[1];return[e[0],[t[0]*md[0],t[1]*md[1],t[2]*md[2]],e[2]];});L.__acc=1;L.push([base+'_ax',cc[0]]);
       if(!SHMODE){const pl=0.85+0.15*Math.sin(frame*0.08+m.id);const gb=1.7*pl;L.push([base+'_ag',[cc[1][0]*gb,cc[1][1]*gb,cc[1][2]*gb],1]);if(KAY.pieces[base+'_ae']){const ec=ACC_EYE[m.t]||[1,0.15,0.1];L.push([base+'_ae',[ec[0]*2,ec[1]*2,ec[2]*2],1]);}}
